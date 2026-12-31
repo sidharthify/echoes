@@ -92,6 +92,8 @@ struct ChatView: View {
             }
         }
         .animation(.easeOut(duration: 0.15), value: isAtEnd)
+        // the soft one lets a dense reply show through the message field.
+        .scrollEdgeEffectStyle(.hard, for: .bottom)
         .safeAreaBar(edge: .bottom) {
             Composer(
                 draft: $draft,

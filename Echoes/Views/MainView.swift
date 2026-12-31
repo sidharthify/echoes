@@ -18,7 +18,7 @@ struct MainView: View {
         } content: {
             NavigationStack {
                 ChatView(
-                    id: chat, opensKeyboard: opensKeyboard, draft: $drafts[chat, default: Draft()]
+                    id: chat, opensKeyboard: opensKeyboard, draft: $drafts[of: chat]
                 )
                 .id(chat)
                 .toolbar {
@@ -63,6 +63,13 @@ struct MainView: View {
         opensKeyboard = true
         chat = UUID()
         showsChats = false
+    }
+}
+
+extension [Chat.ID: Draft] {
+    fileprivate subscript(of chat: Chat.ID) -> Draft {
+        get { self[chat] ?? Draft() }
+        set { self[chat] = newValue.isEmpty ? nil : newValue }
     }
 }
 
