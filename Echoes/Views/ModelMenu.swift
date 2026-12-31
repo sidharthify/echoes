@@ -29,7 +29,8 @@ struct ModelMenu: View {
     // the tags are whatever the server's preset file says about the model.
     private func summary(of model: Model) -> String {
         let state = [Model.State.loaded: "loaded", .loading: "loading", .failed: "failed to load"]
-        return ((model.tags ?? []) + [state[model.state]].compactMap(\.self))
+        let sight = model.seesPictures ? "sees pictures" : nil
+        return ((model.tags ?? []) + [sight, state[model.state]].compactMap(\.self))
             .joined(separator: ", ")
     }
 }

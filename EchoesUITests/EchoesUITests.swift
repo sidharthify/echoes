@@ -16,15 +16,14 @@ final class EchoesUITests: XCTestCase {
         app.launch()
         showProblemWithAddress()
         connect()
-        shoot("no-chats")
+        shoot("greeting")
 
-        startChat("What can I cook with red lentils and spinach? Answer in two short sentences.")
+        ask("What can I cook with red lentils and spinach? Answer in two short sentences.")
         waitForReply()
         shoot("reply")
-        goBack()
 
-        startChat(
-            "Write a short C function that reverses a string in place, then list two edge cases.")
+        app.buttons["New chat"].tap()
+        ask("Write a short C function that reverses a string in place, then list two edge cases.")
         sleep(2)
         shoot("waiting")
         waitForReply()
@@ -32,30 +31,32 @@ final class EchoesUITests: XCTestCase {
         app.swipeDown(velocity: .slow)
         shoot("code")
         cancelEdit(of: "Write a short C function")
+        goBackAndForth()
         showModels()
-        goBack()
 
-        startChat("Count to one hundred.")
-        stopAndDelete("Count to one hundred.")
+        app.buttons["New chat"].tap()
+        askAboutFile()
+        deleteChat("What is the password")
         backUp()
 
         app.terminate()
         app.launch()
+        app.swipeRight()
         XCTAssert(text("Write a short C function").waitForExistence(timeout: 20))
-        shoot("chats")
     }
 
     func testDarkMode() {
         app.launch()
-        XCTAssert(text("Write a short C function").waitForExistence(timeout: 20))
+        XCTAssert(app.buttons["Chats"].waitForExistence(timeout: 20))
+        shoot("greeting-dark")
+        app.swipeRight()
+        XCTAssert(text("Write a short C function").waitForExistence(timeout: 5))
         shoot("chats-dark")
         text("Write a short C function").tap()
         XCTAssert(app.buttons["Try again"].waitForExistence(timeout: 10))
         app.swipeDown(velocity: .slow)
         shoot("code-dark")
-        goBack()
-        app.buttons["Settings"].tap()
-        XCTAssert(app.staticTexts["Backup"].waitForExistence(timeout: 5))
+        openSettings()
         shoot("settings-dark")
     }
 
@@ -63,8 +64,9 @@ final class EchoesUITests: XCTestCase {
     func testNewPhone() {
         app.launch()
         connect()
-        app.buttons["Settings"].tap()
-        pickBackupFolder()
+        openSettings()
+        app.buttons["Choose a folder"].tap()
+        pick("Chat backup")
         XCTAssert(text("Restored: 2.").waitForExistence(timeout: 20))
         shoot("restored")
         app.buttons["Close"].tap()
@@ -74,6 +76,7 @@ final class EchoesUITests: XCTestCase {
 
     private func showProblemWithAddress() {
         let address = addressField()
+        shoot("first-launch")
         address.typeText("127.0.0.1:1\n")
         XCTAssert(text("Can't connect").waitForExistence(timeout: 20))
         shoot("connect-problem")
@@ -82,9 +85,9 @@ final class EchoesUITests: XCTestCase {
 
     private func connect() {
         addressField().typeText("127.0.0.1:8099")
-        shoot("connect")
         app.buttons["Connect"].tap()
-        XCTAssert(app.staticTexts["No chats yet"].waitForExistence(timeout: 20))
+        XCTAssert(app.buttons["Chats"].waitForExistence(timeout: 20))
+        sleep(1)
     }
 
     private func addressField() -> XCUIElement {
@@ -98,8 +101,7 @@ final class EchoesUITests: XCTestCase {
         return address
     }
 
-    private func startChat(_ question: String) {
-        app.buttons["New chat"].firstMatch.tap()
+    private func ask(_ question: String) {
         let field = app.textFields["Message"]
         XCTAssert(field.waitForExistence(timeout: 5))
         field.tap()
@@ -111,16 +113,29 @@ final class EchoesUITests: XCTestCase {
     // a small model on a CI machine can take a while to think.
     private func waitForReply() {
         XCTAssert(app.buttons["Stop"].waitForNonExistence(timeout: 400))
-        XCTAssert(app.buttons["Try again"].waitForExistence(timeout: 5))
+        XCTAssert(app.buttons["Try again"].firstMatch.waitForExistence(timeout: 5))
     }
 
     private func cancelEdit(of question: String) {
         app.swipeDown()
         text(question).press(forDuration: 1)
         app.buttons["Edit"].tap()
-        XCTAssert(text("Sending this replaces everything").waitForExistence(timeout: 5))
+        XCTAssert(text("Editing your message").waitForExistence(timeout: 5))
         shoot("edit")
         app.buttons["Cancel"].tap()
+    }
+
+    private func goBackAndForth() {
+        app.swipeUp(velocity: .fast)
+        app.buttons["Try again"].firstMatch.tap()
+        XCTAssert(text("Thinking").waitForExistence(timeout: 60))
+        sleep(3)
+        app.buttons["Stop"].tap()
+        XCTAssert(text("2 of 2").waitForExistence(timeout: 10))
+        app.buttons["Previous version"].tap()
+        app.swipeUp(velocity: .fast)
+        XCTAssert(text("1 of 2").waitForExistence(timeout: 5))
+        shoot("versions")
     }
 
     private func showModels() {
@@ -131,47 +146,61 @@ final class EchoesUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).tap()
     }
 
-    private func stopAndDelete(_ question: String) {
-        app.buttons["Stop"].tap()
-        XCTAssert(app.buttons["Send"].waitForExistence(timeout: 10))
-        goBack()
-        text(question).swipeLeft()
-        shoot("swipe")
+    // the workflow puts the file and the backup folder on the simulator.
+    private func askAboutFile() {
+        app.buttons["Attach"].tap()
+        app.buttons["Files"].tap()
+        pick("notes")
+        XCTAssert(app.buttons["Remove notes.md"].waitForExistence(timeout: 10))
+        shoot("attached")
+        ask("What is the password in this file? Answer with one word.")
+        waitForReply()
+        XCTAssert(text("ighthouse").exists)
+        shoot("file")
+    }
+
+    private func deleteChat(_ name: String) {
+        app.buttons["Chats"].tap()
+        sleep(1)
+        shoot("chats")
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name))
+            .firstMatch
+        row.press(forDuration: 1)
         app.buttons["Delete"].tap()
         app.buttons["Delete chat"].tap()
-        XCTAssert(text(question).waitForNonExistence(timeout: 5))
+        XCTAssert(row.waitForNonExistence(timeout: 5))
+        XCTAssert(app.buttons["Send"].waitForExistence(timeout: 5))
+    }
+
+    private func openSettings() {
+        app.buttons["Chats"].tap()
+        app.buttons["Settings"].tap()
+        XCTAssert(app.staticTexts["Backup"].waitForExistence(timeout: 5))
     }
 
     private func backUp() {
-        app.buttons["Settings"].tap()
-        XCTAssert(app.staticTexts["Backup"].waitForExistence(timeout: 5))
+        openSettings()
         shoot("settings")
-        pickBackupFolder()
+        app.buttons["Choose a folder"].tap()
+        pick("Chat backup")
         XCTAssert(text("Your chats are backed up.").waitForExistence(timeout: 20))
         shoot("backed-up")
     }
 
-    // the workflow puts this folder on the simulator.
-    private func pickBackupFolder() {
-        app.buttons["Choose a folder"].tap()
+    private func pick(_ name: String) {
         sleep(3)
-        shoot("picker")
-        if !text("Chat backup").exists {
+        shoot("picker-\(name)")
+        if !text(name).exists {
             app.buttons["Browse"].firstMatch.tap()
             app.cells.containing(NSPredicate(format: "label CONTAINS 'On My iPhone'")).firstMatch
                 .tap()
         }
-        text("Chat backup").tap()
+        text(name).tap()
         app.buttons["Open"].tap()
     }
 
-    private func goBack() {
-        app.navigationBars.buttons.firstMatch.tap()
-        XCTAssert(app.navigationBars["Echoes"].waitForExistence(timeout: 5))
-    }
-
-    private func text(_ start: String) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", start)).firstMatch
+    private func text(_ part: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
     }
 
     private func shoot(_ name: String) {

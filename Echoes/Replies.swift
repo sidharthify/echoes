@@ -28,13 +28,18 @@ final class Replies {
         running[id]?.reply
     }
 
-    // replacing a message starts the chat over from that point.
-    func send(_ text: String, in id: Chat.ID, replacing old: Message.ID? = nil) {
+    // replacing a message makes a new version of the chat from that point.
+    func send(_ draft: Draft, in id: Chat.ID, replacing old: Message.ID? = nil) {
         var chat = store[id] ?? Chat(id: id)
         if let old {
-            chat.cut(from: old)
+            chat.branch(at: old)
         }
-        chat.messages.append(Message(role: .user, text: text))
+        chat.messages.append(
+            Message(
+                role: .user,
+                text: draft.text.trimmingCharacters(in: .whitespacesAndNewlines),
+                attachments: draft.attachments.isEmpty ? nil : draft.attachments
+            ))
         store.save(chat)
         answer(chat)
     }
@@ -44,7 +49,7 @@ final class Replies {
             return
         }
         if message.role == .assistant {
-            chat.cut(from: message.id)
+            chat.branch(at: message.id)
             store.save(chat)
         }
         answer(chat)
@@ -62,6 +67,7 @@ final class Replies {
         let prompt = Prompt(
             chat: chat,
             model: connection.model,
+            seesPictures: connection.current?.seesPictures ?? false,
             instructions: defaults.string(forKey: "instructions") ?? "",
             thinking: defaults.bool(forKey: "thinking")
         )
@@ -82,10 +88,14 @@ final class Replies {
     private func finish(_ message: Message, in id: Chat.ID) {
         running[id] = nil
         // the chat may have been deleted in the meantime.
-        guard !message.isEmpty, var chat = store[id] else {
+        guard var chat = store[id] else {
             return
         }
-        chat.messages.append(message)
+        if message.isEmpty {
+            chat.undoBranch()
+        } else {
+            chat.messages.append(message)
+        }
         store.save(chat)
     }
 }

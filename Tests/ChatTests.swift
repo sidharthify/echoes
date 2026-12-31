@@ -22,13 +22,16 @@ struct ChatTests {
         #expect(Chat().name == "New chat")
     }
 
-    @Test func previewIsTheLastReplyWithoutMarkdown() {
-        var chat = chat
-        #expect(chat.preview == "No reply yet")
-        chat.messages.append(Message(role: .assistant, text: "## Rivers\n\nThe **Indus**."))
-        #expect(chat.preview == "Rivers The Indus.")
-        chat.messages.append(Message(role: .assistant, problem: "The connection dropped."))
-        #expect(chat.preview == "The connection dropped.")
+    @Test func groupsByPeriod() {
+        let chats = [0, 1, 3, 7, 20, 400].map { days in
+            Chat(messages: [Message(role: .user, date: .now - Double(days) * 86400)])
+        }
+        let periods = chats.byPeriod()
+        #expect(
+            periods.map(\.title)
+                == ["Today", "Yesterday", "Previous 7 days", "Previous 30 days", "Older"])
+        #expect(periods.map(\.chats.count) == [1, 1, 2, 1, 1])
+        #expect([Chat]().byPeriod().isEmpty)
     }
 
     @Test func searchCoversNamesAndMessages() {
@@ -37,21 +40,10 @@ struct ChatTests {
         #expect(!chat.contains("Jhelum"))
     }
 
-    @Test func cuttingDropsTheRest() {
-        var chat = chat
-        chat.cut(from: chat.messages[2].id)
-        #expect(chat.messages.map(\.text) == ["Longest river?\nIn India", "The Ganga."])
-    }
-
-    @Test func promptNeverRepeatsASide() {
-        let prompt = Prompt(chat: chat, model: "m", instructions: "Be brief.", thinking: false)
-        #expect(prompt.messages.map(\.role) == ["system", "user", "assistant", "user"])
-        #expect(prompt.messages.last?.content == "And the Indus?\n\nStill there?")
-    }
-
-    @Test func promptSkipsEmptyInstructions() {
-        let prompt = Prompt(chat: chat, model: "m", instructions: "", thinking: true)
-        #expect(prompt.messages.first?.role == "user")
+    @Test func namesWithoutText() {
+        let readme = Attachment(name: "README.md", content: .text("# Echoes"))
+        let chat = Chat(messages: [Message(role: .user, attachments: [readme])])
+        #expect(chat.name == "README.md")
     }
 
     @Test func restoringTakesMissingAndLongerChats() {

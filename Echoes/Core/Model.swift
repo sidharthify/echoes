@@ -19,9 +19,22 @@ struct Model: Decodable, Hashable, Identifiable {
         let failed: Bool?
     }
 
+    struct Architecture: Decodable, Hashable {
+        let inputs: [String]?
+
+        enum CodingKeys: String, CodingKey {
+            case inputs = "input_modalities"
+        }
+    }
+
     let id: String
     let tags: [String]?
     let status: Status?
+    let architecture: Architecture?
+
+    var seesPictures: Bool {
+        architecture?.inputs?.contains("image") == true
+    }
 
     // a server started with a single model doesn't report a status, it just has it loaded.
     // a sleeping model has to load again, so it counts as unloaded.

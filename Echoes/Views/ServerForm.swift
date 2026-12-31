@@ -12,6 +12,18 @@ struct ServerForm: View {
 
     var body: some View {
         Form {
+            if connection.server == nil {
+                Section {
+                    VStack(spacing: 8) {
+                        EchoMark()
+                        Text("Chat with the models on your own computer.")
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .listRowBackground(Color.clear)
+            }
+
             Section {
                 TextField("my-pc.example.ts.net", text: $address)
                     .keyboardType(.URL)
@@ -35,7 +47,8 @@ struct ServerForm: View {
                 }
             }
         }
-        .navigationTitle("Your computer")
+        .navigationTitle(connection.server == nil ? "Echoes" : "Your computer")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 if isConnecting {

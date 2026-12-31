@@ -7,21 +7,37 @@ struct UserMessage: View {
     let edit: (Message) -> Void
 
     var body: some View {
-        Text(message.text)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(.fill.secondary, in: .rect(cornerRadius: 20))
-            .contentShape(.contextMenuPreview, .rect(cornerRadius: 20))
-            .contextMenu {
-                Button("Copy", systemImage: "doc.on.doc") {
-                    UIPasteboard.general.string = message.text
-                }
-                Button("Edit", systemImage: "pencil") {
-                    edit(message)
+        VStack(alignment: .trailing, spacing: 8) {
+            ForEach(message.attachments ?? []) { attachment in
+                if let image = attachment.picture.flatMap(UIImage.init) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: 220, maxHeight: 220)
+                        .clipShape(.rect(cornerRadius: 20))
+                        .accessibilityLabel(attachment.name)
+                } else {
+                    AttachmentChip(attachment: attachment)
                 }
             }
-            .padding(.leading, 48)
-            .frame(maxWidth: .infinity, alignment: .trailing)
+            if !message.text.isEmpty {
+                Text(message.text)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(.fill.secondary, in: .rect(cornerRadius: 20))
+                    .contentShape(.contextMenuPreview, .rect(cornerRadius: 20))
+                    .contextMenu {
+                        Button("Copy", systemImage: "doc.on.doc") {
+                            UIPasteboard.general.string = message.text
+                        }
+                        Button("Edit", systemImage: "pencil") {
+                            edit(message)
+                        }
+                    }
+            }
+        }
+        .padding(.leading, 48)
+        .frame(maxWidth: .infinity, alignment: .trailing)
     }
 }
 
@@ -29,7 +45,7 @@ struct ReplyView: View {
     let message: Message
     // nil once the reply is done.
     let phase: Reply.Phase?
-    // only the last reply has this, since trying an older one again would drop what came after it.
+    // nil while another reply is coming in.
     let retry: (() -> Void)?
 
     var body: some View {

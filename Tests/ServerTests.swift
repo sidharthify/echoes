@@ -27,11 +27,12 @@ struct ServerTests {
                 {"id": "a", "tags": ["fast"], "status": {"value": "loaded"}},
                 {"id": "b", "status": {"value": "sleeping"}},
                 {"id": "c", "status": {"value": "unloaded", "failed": true}},
-                {"id": "d"}
+                {"id": "d", "architecture": {"input_modalities": ["text", "image"]}}
             ]}
             """
         let models = try JSONDecoder().decode(ModelList.self, from: Data(json.utf8)).data
         #expect(models.map(\.state) == [.loaded, .unloaded, .failed, .loaded])
+        #expect(models.map(\.seesPictures) == [false, false, false, true])
         #expect(models.first?.tags == ["fast"])
     }
 }

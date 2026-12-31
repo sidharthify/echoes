@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import PhotosUI
+import SwiftUI
+
+struct AttachButton: View {
+    @Binding var attachments: [Attachment]
+
+    @State private var picksPhotos = false
+    @State private var picksFiles = false
+    @State private var photos: [PhotosPickerItem] = []
+    @State private var isLoading = false
+    @State private var problem = ""
+    @State private var hasProblem = false
+
+    var body: some View {
+        Menu {
+            Button("Photos", systemImage: "photo") {
+                picksPhotos = true
+            }
+            Button("Files", systemImage: "folder") {
+                picksFiles = true
+            }
+        } label: {
+            if isLoading {
+                ProgressView()
+            } else {
+                Label("Attach", systemImage: "plus")
+                    .labelStyle(.iconOnly)
+            }
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .controlSize(.large)
+        .disabled(isLoading)
+        .photosPicker(isPresented: $picksPhotos, selection: $photos, matching: .images)
+        .fileImporter(
+            isPresented: $picksFiles, allowedContentTypes: [.item], allowsMultipleSelection: true
+        ) { picked in
+            add {
+                for file in try picked.get() {
+                    attachments.append(try await Attachment.load(file))
+                }
+            }
+        }
+        .onChange(of: photos) { _, picked in
+            photos = []
+            add {
+                for photo in picked {
+                    if let data = try await photo.loadTransferable(type: Data.self) {
+                        attachments.append(try await Attachment.picture(data, name: "Photo"))
+                    }
+                }
+            }
+        }
+        .alert("Couldn't attach that", isPresented: $hasProblem) {
+        } message: {
+            Text(problem)
+        }
+    }
+
+    private func add(_ load: @escaping () async throws -> Void) {
+        isLoading = true
+        Task {
+            do {
+                try await load()
+            } catch {
+                problem = error.localizedDescription
+                hasProblem = true
+            }
+            isLoading = false
+        }
+    }
+}
+
+struct AttachmentChip: View {
+    let attachment: Attachment
+    var remove: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if let image = attachment.picture.flatMap(UIImage.init) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 28, height: 28)
+                    .clipShape(.rect(cornerRadius: 6))
+            } else {
+                Image(systemName: "doc.text")
+                    .foregroundStyle(.secondary)
+            }
+            Text(attachment.name)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            if let remove {
+                Button("Remove \(attachment.name)", systemImage: "xmark", action: remove)
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .font(.footnote)
+        .padding(.horizontal, 10)
+        .frame(height: 40)
+        .frame(maxWidth: 200)
+        .background(.fill.tertiary, in: .rect(cornerRadius: 12))
+    }
+}

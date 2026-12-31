@@ -22,11 +22,21 @@ final class Connection {
         model = defaults.string(forKey: "model") ?? ""
     }
 
+    var current: Model? {
+        models.first { $0.id == model }
+    }
+
+    // a Tailscale name starts with the name of the computer, anything else is shown as it is.
+    var computer: String {
+        let host = server?.url.host() ?? ""
+        return host.hasSuffix(".ts.net") ? String(host.prefix { $0 != "." }) : host
+    }
+
     var status: String {
         if problem != nil {
             return "Can't connect"
         }
-        return switch models.first(where: { $0.id == model })?.state {
+        return switch current?.state {
         case .loaded: "Ready"
         case .loading: "Loading"
         case .unloaded: "Not loaded"

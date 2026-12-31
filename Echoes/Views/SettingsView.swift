@@ -14,7 +14,7 @@ struct SettingsView: View {
                     NavigationLink {
                         ServerForm()
                     } label: {
-                        LabeledContent("Server", value: connection.server?.url.host() ?? "")
+                        LabeledContent("Server", value: connection.computer)
                     }
                 } footer: {
                     if let problem = connection.problem {

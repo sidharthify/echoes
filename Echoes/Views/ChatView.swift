@@ -4,34 +4,41 @@ import SwiftUI
 
 struct ChatView: View {
     let id: Chat.ID
-    let startNew: () -> Void
+    let opensKeyboard: Bool
 
     @Environment(ChatStore.self) private var store
     @Environment(Replies.self) private var replies
     @Environment(Connection.self) private var connection
-    @State private var draft = ""
+    @State private var draft = Draft()
     @State private var editing: Message?
     @State private var position = ScrollPosition(edge: .bottom)
     @State private var isAtBottom = true
 
     var body: some View {
+        let chat = store[id]
         let reply = replies[id]
         // the reply that's coming in keeps its id once it's saved, so nothing jumps when it's done.
-        let messages = (store[id]?.messages ?? []) + (reply.map { [$0.message] } ?? [])
+        let messages = (chat?.messages ?? []) + (reply.map { [$0.message] } ?? [])
 
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 24) {
                 ForEach(messages) { message in
-                    let isLive = message.id == reply?.message.id
                     if message.role == .user {
                         UserMessage(message: message, edit: edit)
                     } else {
                         ReplyView(
                             message: message,
-                            phase: isLive ? reply?.phase : nil,
-                            retry: message == messages.last
-                                ? { replies.retry(message, in: id) } : nil
+                            phase: message.id == reply?.message.id ? reply?.phase : nil,
+                            retry: reply == nil ? { replies.retry(message, in: id) } : nil
                         )
+                    }
+                    if reply == nil, let versions = chat?.versions(of: message.id),
+                        versions.count > 1
+                    {
+                        VersionPicker(versions: versions, current: message.id, show: show)
+                            .frame(
+                                maxWidth: .infinity,
+                                alignment: message.role == .user ? .trailing : .leading)
                     }
                 }
                 if reply == nil, let last = messages.last, last.role == .user {
@@ -44,11 +51,7 @@ struct ChatView: View {
         }
         .overlay {
             if messages.isEmpty {
-                ContentUnavailableView {
-                    Text("New chat")
-                } description: {
-                    Text("Messages go straight to your own computer.")
-                }
+                Greeting()
             }
         }
         .defaultScrollAnchor(.bottom, for: .initialOffset)
@@ -75,8 +78,9 @@ struct ChatView: View {
                 Composer(
                     draft: $draft,
                     editing: $editing,
+                    seesPictures: connection.current?.seesPictures ?? false,
                     isReplying: reply != nil,
-                    startsFocused: messages.isEmpty,
+                    startsFocused: opensKeyboard,
                     send: send,
                     stop: { replies.stop(id) }
                 )
@@ -88,26 +92,27 @@ struct ChatView: View {
         .toolbarTitleMenu {
             ModelMenu()
         }
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("New chat", systemImage: "square.and.pencil", action: startNew)
-                    .disabled(messages.isEmpty)
-            }
-        }
     }
 
     private func edit(_ message: Message) {
         editing = message
-        draft = message.text
+        draft = Draft(text: message.text, attachments: message.attachments ?? [])
+    }
+
+    private func show(version: Message.ID) {
+        guard var chat = store[id] else {
+            return
+        }
+        chat.show(version: version)
+        store.save(chat)
     }
 
     private func send() {
-        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else {
+        guard !draft.isEmpty else {
             return
         }
-        replies.send(text, in: id, replacing: editing?.id)
-        draft = ""
+        replies.send(draft, in: id, replacing: editing?.id)
+        draft = Draft()
         editing = nil
         position.scrollTo(edge: .bottom)
     }

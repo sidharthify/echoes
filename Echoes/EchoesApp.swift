@@ -38,7 +38,7 @@ private struct RootView: View {
                     ServerForm()
                 }
             } else {
-                ChatList()
+                MainView()
             }
         }
         .task(id: phase) {
