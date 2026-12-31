@@ -19,19 +19,19 @@
           "fill-specializations": [
             {
               "value": {
-                "solid": "srgb:0.58039,0.88627,0.83529,1.00000"
+                "solid": "srgb:0.11765,0.11765,0.18039,1.00000"
               }
             },
             {
               "appearance": "dark",
               "value": {
-                "solid": "srgb:0.11765,0.11765,0.18039,1.00000"
+                "solid": "srgb:0.58039,0.88627,0.83529,1.00000"
               }
             }
           ],
           "glass": false,
-          "image-name": "ping.svg",
-          "name": "ping"
+          "image-name": "message.svg",
+          "name": "message"
         },
         {
           "fill-specializations": [
@@ -44,6 +44,30 @@
               "appearance": "dark",
               "value": {
                 "solid": "srgb:0.11765,0.11765,0.18039,1.00000"
+              }
+            }
+          ],
+          "glass": false,
+          "image-name": "gap.svg",
+          "name": "gap",
+          "hidden-specializations": [
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        },
+        {
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.11765,0.11765,0.18039,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.58039,0.88627,0.83529,1.00000"
               }
             }
           ],
@@ -67,8 +91,9 @@
             }
           ],
           "glass": false,
-          "image-name": "bubble.svg",
-          "name": "bubble"
+          "image-name": "fading-echo.svg",
+          "name": "fading-echo",
+          "opacity": 0.25
         }
       ],
       "shadow": {

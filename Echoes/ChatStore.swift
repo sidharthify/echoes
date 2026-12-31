@@ -12,11 +12,10 @@ final class ChatStore {
     var problem: String?
 
     private let folder = ChatFolder(url: .documentsDirectory)
-    private static let bookmarkKey = "backupBookmark"
 
     init() {
         attempt { chats = try folder.read().sorted { $0.updated > $1.updated } }
-        backup = UserDefaults.standard.data(forKey: Self.bookmarkKey).flatMap(Backup.init)
+        backup = Backup.remembered()
     }
 
     subscript(id: Chat.ID) -> Chat? {
@@ -42,7 +41,7 @@ final class ChatStore {
     func backUp(to url: URL) async throws -> Int {
         let backup = Backup(folder: url)
         let restored = chats.missing(from: try await backup.read())
-        UserDefaults.standard.set(try await backup.bookmark(), forKey: Self.bookmarkKey)
+        try await backup.remember()
         restored.forEach(save)
         try await backup.write(chats)
         self.backup = backup
@@ -51,7 +50,7 @@ final class ChatStore {
     }
 
     func stopBackingUp() {
-        UserDefaults.standard.removeObject(forKey: Self.bookmarkKey)
+        Backup.forget()
         backup = nil
         backupProblem = nil
     }

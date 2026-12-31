@@ -34,16 +34,23 @@ actor Backup {
 
 // iOS only lets an app back into a folder outside its own through a bookmark.
 extension Backup {
-    init?(bookmark: Data) {
+    private static let key = "backupBookmark"
+
+    static func remembered() -> Backup? {
         var isStale = false
-        guard let url = try? URL(resolvingBookmarkData: bookmark, bookmarkDataIsStale: &isStale)
+        guard let bookmark = UserDefaults.standard.data(forKey: key),
+            let url = try? URL(resolvingBookmarkData: bookmark, bookmarkDataIsStale: &isStale)
         else {
             return nil
         }
-        self.init(folder: url)
+        return Backup(folder: url)
     }
 
-    func bookmark() throws -> Data {
-        try access { try $0.url.bookmarkData() }
+    static func forget() {
+        UserDefaults.standard.removeObject(forKey: key)
+    }
+
+    func remember() throws {
+        UserDefaults.standard.set(try access { try $0.url.bookmarkData() }, forKey: Self.key)
     }
 }
