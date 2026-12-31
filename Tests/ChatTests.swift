@@ -22,6 +22,13 @@ struct ChatTests {
         #expect(Chat().name == "New chat")
     }
 
+    @Test(arguments: [
+        ("Fix this,\nplease", "Fix this"), ("Two things: \none", "Two things"), (":)", ":)"),
+    ])
+    func nameDropsWhatLedToTheNextLine(text: String, name: String) {
+        #expect(Chat(messages: [Message(role: .user, text: text)]).name == name)
+    }
+
     @Test func groupsByPeriod() {
         let chats = [0, 1, 3, 7, 20, 400].map { days in
             Chat(messages: [Message(role: .user, date: .now - Double(days) * 86400)])

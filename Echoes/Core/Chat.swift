@@ -37,7 +37,9 @@ struct Chat: Codable, Hashable, Identifiable {
     var name: String {
         let first = messages.first
         return title
-            ?? first?.text.split(whereSeparator: \.isNewline).first.map(String.init)
+            ?? first?.text.split(whereSeparator: \.isNewline).first.map {
+                String($0.replacing(/\b[\s,:;]+$/, with: ""))
+            }
             ?? first?.attachments?.first?.name
             ?? "New chat"
     }

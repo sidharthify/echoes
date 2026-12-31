@@ -21,91 +21,89 @@ struct Composer: View {
         // the buttons and an empty field are the same height. with large text they stop growing
         // before they squeeze the message into a narrow column.
         let height = min(scaled, 60)
-        VStack(alignment: .leading, spacing: 8) {
-            Group {
-                if editing != nil {
-                    HStack {
-                        Text("Editing your message")
-                        Spacer()
-                        Button("Cancel") {
-                            editing = nil
-                            draft = Draft()
+        HStack(alignment: .bottom, spacing: 8) {
+            AttachButton(attachments: $draft.attachments, source: $source, size: height)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Group {
+                    if editing != nil {
+                        HStack {
+                            Text("Editing your message")
+                            Spacer()
+                            Button("Cancel") {
+                                editing = nil
+                                draft = Draft()
+                            }
                         }
                     }
+                    if let note {
+                        Text(note)
+                    }
                 }
-                if let note {
-                    Text(note)
-                }
-            }
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 16)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 4)
 
-            HStack(alignment: .bottom, spacing: 8) {
-                AttachButton(attachments: $draft.attachments, source: $source, size: height)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    if !draft.attachments.isEmpty {
-                        ScrollView(.horizontal) {
-                            HStack(spacing: 8) {
-                                ForEach(draft.attachments) { attachment in
-                                    AttachmentChip(attachment: attachment) {
-                                        draft.attachments.removeAll { $0.id == attachment.id }
-                                    }
+                if !draft.attachments.isEmpty {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 8) {
+                            ForEach(draft.attachments) { attachment in
+                                AttachmentChip(attachment: attachment) {
+                                    draft.attachments.removeAll { $0.id == attachment.id }
                                 }
                             }
                         }
-                        .scrollIndicators(.hidden)
                     }
-                    TextField("Message", text: $draft.text, axis: .vertical)
-                        .lineLimit(1...8)
-                        .focused(focus)
-                        .id(sent)
-                        .padding(.horizontal, 4)
+                    .scrollIndicators(.hidden)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .frame(minHeight: height)
-                // the tint hides the edge of the glass on a white chat.
-                .overlay {
-                    RoundedRectangle(cornerRadius: height / 2)
-                        .strokeBorder(.separator)
-                }
-                // plain glass lets a dense reply shine through and mix with what's being typed.
-                .glassEffect(
-                    .regular.tint(Color(.systemBackground).opacity(0.7)).interactive(),
-                    in: .rect(cornerRadius: height / 2))
-
-                if isReplying || !draft.isEmpty {
-                    Button {
-                        if isReplying {
-                            stop()
-                        } else {
-                            send()
-                            sent += 1
-                        }
-                        // leaves the whole screen for reading the reply.
-                        focus.wrappedValue = false
-                    } label: {
-                        Label(
-                            isReplying ? "Stop" : "Send",
-                            systemImage: isReplying ? "stop.fill" : "arrow.up"
-                        )
-                        .labelStyle(.iconOnly)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(.white)
-                        .contentTransition(.symbolEffect(.replace))
-                        .frame(width: height, height: height)
-                        .contentShape(.circle)
-                    }
-                    .glassEffect(.regular.tint(.accentColor).interactive(), in: .circle)
-                    .keyboardShortcut(.return)
-                    .transition(.scale(scale: 0.9).combined(with: .opacity))
-                }
+                TextField("Message", text: $draft.text, axis: .vertical)
+                    .lineLimit(1...8)
+                    .focused(focus)
+                    .id(sent)
+                    .padding(.horizontal, 4)
             }
-            .animation(.snappy(duration: 0.2), value: isReplying || !draft.isEmpty)
-            .sensoryFeedback(.impact, trigger: isReplying)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(minHeight: height)
+            // the tint hides the edge of the glass on a white chat.
+            .overlay {
+                RoundedRectangle(cornerRadius: height / 2)
+                    .strokeBorder(.separator)
+            }
+            // plain glass lets a dense reply shine through and mix with what's being typed.
+            .glassEffect(
+                .regular.tint(Color(.systemBackground).opacity(0.7)).interactive(),
+                in: .rect(cornerRadius: height / 2))
+
+            if isReplying || !draft.isEmpty {
+                Button {
+                    if isReplying {
+                        stop()
+                    } else {
+                        send()
+                        sent += 1
+                    }
+                    // leaves the whole screen for reading the reply.
+                    focus.wrappedValue = false
+                } label: {
+                    Label(
+                        isReplying ? "Stop" : "Send",
+                        systemImage: isReplying ? "stop.fill" : "arrow.up"
+                    )
+                    .labelStyle(.iconOnly)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.white)
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: height, height: height)
+                    .contentShape(.circle)
+                }
+                .glassEffect(.regular.tint(.accentColor).interactive(), in: .circle)
+                .keyboardShortcut(.return)
+                .transition(.scale(scale: 0.9).combined(with: .opacity))
+            }
         }
+        .animation(.snappy(duration: 0.2), value: isReplying || !draft.isEmpty)
+        .sensoryFeedback(.impact, trigger: isReplying)
         .padding(.horizontal)
         .padding(.bottom, 8)
         .onChange(of: editing) {

@@ -352,8 +352,12 @@ final class EchoesUITests: XCTestCase {
             app.cells.containing(NSPredicate(format: "label CONTAINS 'On My iPhone'")).firstMatch
                 .tap()
         }
-        text(name).tap()
-        app.buttons["Open"].tap()
+        app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.tap()
+        // a tap on a single file can open it right away.
+        let open = app.buttons["Open"]
+        if open.waitForExistence(timeout: 5) {
+            open.tap()
+        }
     }
 
     private func text(_ part: String) -> XCUIElement {
