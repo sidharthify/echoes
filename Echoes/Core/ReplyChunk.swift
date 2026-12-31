@@ -9,6 +9,7 @@ struct ReplyChunk: Equatable {
     var toolCalls: [ToolCall.Piece] = []
     var promptProgress: Double?
     var speed: Double?
+    var tokens: Int?
     var ranOutOfContext = false
 
     mutating func append(_ next: ReplyChunk) {
@@ -17,6 +18,7 @@ struct ReplyChunk: Equatable {
         toolCalls += next.toolCalls
         promptProgress = next.promptProgress ?? promptProgress
         speed = next.speed ?? speed
+        tokens = next.tokens ?? tokens
         ranOutOfContext = ranOutOfContext || next.ranOutOfContext
     }
 }
@@ -41,6 +43,9 @@ extension ReplyChunk {
 
         struct Timings: Decodable {
             let predictedPerSecond: Double
+            let cacheN: Int?
+            let promptN: Int?
+            let predictedN: Int?
         }
 
         let choices: [Choice]?
@@ -68,6 +73,9 @@ extension ReplyChunk {
         toolCalls = choice?.delta.toolCalls ?? []
         promptProgress = payload.promptProgress.map { $0.processed / $0.total }
         speed = payload.timings?.predictedPerSecond
+        tokens = payload.timings.map { timings in
+            [timings.cacheN, timings.promptN, timings.predictedN].compactMap(\.self).reduce(0, +)
+        }
         ranOutOfContext = choice?.finishReason == "length"
     }
 }

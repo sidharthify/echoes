@@ -11,6 +11,8 @@ struct ChatView: View {
     @Environment(Replies.self) private var replies
     @Environment(Connection.self) private var connection
     @State private var editing: Message?
+    @State private var source: AttachmentSource?
+    @FocusState private var isWriting: Bool
     @State private var position = ScrollPosition(idType: Message.ID?.self)
     @State private var room: CGFloat = 0
     @State private var isAtEnd = true
@@ -51,7 +53,11 @@ struct ChatView: View {
         }
         .overlay {
             if messages.isEmpty {
-                Greeting()
+                Greeting {
+                    source = $0
+                } write: {
+                    isWriting = true
+                }
             }
         }
         .defaultScrollAnchor(.bottom, for: .initialOffset)
@@ -98,12 +104,16 @@ struct ChatView: View {
             Composer(
                 draft: $draft,
                 editing: $editing,
-                seesPictures: connection.current?.seesPictures ?? false,
+                source: $source,
+                focus: $isWriting,
+                note: note(on: messages),
                 isReplying: reply != nil,
-                startsFocused: opensKeyboard,
                 send: send,
                 stop: { replies.stop(id) }
             )
+        }
+        .onAppear {
+            isWriting = opensKeyboard
         }
         .navigationTitle(connection.model)
         .navigationSubtitle(connection.status)
@@ -129,6 +139,20 @@ struct ChatView: View {
                     maxWidth: .infinity,
                     alignment: message.role == .user ? .trailing : .leading)
         }
+    }
+
+    private func note(on messages: [Message]) -> String? {
+        if draft.attachments.contains(where: { $0.picture != nil }),
+            connection.current?.seesPictures != true
+        {
+            return "This model can't see pictures, so it only gets the text in them."
+        }
+        if let used = messages.last(where: { $0.tokens != nil })?.tokens,
+            let context = connection.current?.meta?.context, used > context * 4 / 5
+        {
+            return "This chat is almost too long for the model. A new one gives it room again."
+        }
+        return nil
     }
 
     private func edit(_ message: Message) {

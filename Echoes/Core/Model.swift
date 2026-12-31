@@ -27,10 +27,20 @@ struct Model: Decodable, Hashable, Identifiable {
         }
     }
 
+    // only there while the model is loaded.
+    struct Meta: Decodable, Hashable {
+        let context: Int?
+
+        enum CodingKeys: String, CodingKey {
+            case context = "n_ctx"
+        }
+    }
+
     let id: String
     let tags: [String]?
     let status: Status?
     let architecture: Architecture?
+    let meta: Meta?
 
     var seesPictures: Bool {
         architecture?.inputs?.contains("image") == true

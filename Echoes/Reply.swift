@@ -124,6 +124,7 @@ final class Reply {
             calls.add(piece)
         }
         message.speed = chunk.speed ?? message.speed
+        message.tokens = chunk.tokens ?? message.tokens
         if chunk.ranOutOfContext {
             message.problem = "The chat filled up the model's context, so the reply was cut off."
         }

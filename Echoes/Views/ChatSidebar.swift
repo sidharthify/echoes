@@ -98,6 +98,14 @@ private struct ChatRow: View {
                 name = chat.name
                 isRenaming = true
             }
+            Button(
+                chat.isPinned == true ? "Unpin" : "Pin",
+                systemImage: chat.isPinned == true ? "pin.slash" : "pin"
+            ) {
+                var changed = chat
+                changed.isPinned = chat.isPinned == true ? nil : true
+                store.save(changed)
+            }
             ShareLink(item: chat.markdown, preview: SharePreview(chat.name))
             Button("Delete", systemImage: "trash", role: .destructive) {
                 isDeleting = true

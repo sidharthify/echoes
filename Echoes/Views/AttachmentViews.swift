@@ -3,12 +3,17 @@
 import PhotosUI
 import SwiftUI
 
+enum AttachmentSource {
+    case camera
+    case photos
+    case files
+}
+
 struct AttachButton: View {
     @Binding var attachments: [Attachment]
+    // set to open one of the pickers, by this menu or from anywhere else.
+    @Binding var source: AttachmentSource?
 
-    @State private var picksPhotos = false
-    @State private var picksFiles = false
-    @State private var takesPicture = false
     @State private var photos: [PhotosPickerItem] = []
     @State private var isLoading = false
     @State private var problem = ""
@@ -18,14 +23,14 @@ struct AttachButton: View {
         Menu {
             if Camera.isAvailable {
                 Button("Camera", systemImage: "camera") {
-                    takesPicture = true
+                    source = .camera
                 }
             }
             Button("Photos", systemImage: "photo") {
-                picksPhotos = true
+                source = .photos
             }
             Button("Files", systemImage: "folder") {
-                picksFiles = true
+                source = .files
             }
         } label: {
             if isLoading {
@@ -39,7 +44,7 @@ struct AttachButton: View {
         .buttonBorderShape(.circle)
         .controlSize(.large)
         .disabled(isLoading)
-        .fullScreenCover(isPresented: $takesPicture) {
+        .fullScreenCover(isPresented: $source.equals(.camera)) {
             Camera { jpeg in
                 add {
                     attachments.append(try await Attachment.picture(jpeg, name: "Picture"))
@@ -47,9 +52,10 @@ struct AttachButton: View {
             }
             .ignoresSafeArea()
         }
-        .photosPicker(isPresented: $picksPhotos, selection: $photos, matching: .images)
+        .photosPicker(isPresented: $source.equals(.photos), selection: $photos, matching: .images)
         .fileImporter(
-            isPresented: $picksFiles, allowedContentTypes: [.item], allowsMultipleSelection: true
+            isPresented: $source.equals(.files), allowedContentTypes: [.item],
+            allowsMultipleSelection: true
         ) { picked in
             add {
                 for file in try picked.get() {
@@ -83,6 +89,18 @@ struct AttachButton: View {
                 hasProblem = true
             }
             isLoading = false
+        }
+    }
+}
+
+extension Binding<AttachmentSource?> {
+    fileprivate func equals(_ source: AttachmentSource) -> Binding<Bool> {
+        Binding<Bool> {
+            wrappedValue == source
+        } set: { isPresented in
+            if !isPresented, wrappedValue == source {
+                wrappedValue = nil
+            }
         }
     }
 }

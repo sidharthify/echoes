@@ -61,13 +61,13 @@ struct ReplyView: View {
             }
             if let wait = phase?.wait {
                 HStack(spacing: 8) {
-                    ProgressView()
+                    EchoPulse()
                     Text(wait)
                         .foregroundStyle(.secondary)
                 }
                 .font(.subheadline)
             }
-            MarkdownText(text: message.text)
+            MarkdownText(text: message.text, isGrowing: phase == .writing)
             if let problem = message.problem {
                 Text(problem)
                     .font(.subheadline)
@@ -129,9 +129,19 @@ private struct Thinking: View {
         } label: {
             HStack(spacing: 8) {
                 if isLive {
-                    ProgressView()
+                    EchoPulse()
                 }
-                Text(title)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                    if isLive {
+                        // cut off at the front, so the newest words are the ones that show.
+                        Text(message.thinking.suffix(160).replacing("\n", with: " "))
+                            .font(.footnote)
+                            .foregroundStyle(.tertiary)
+                            .lineLimit(1)
+                            .truncationMode(.head)
+                    }
+                }
             }
         }
         .font(.subheadline)
@@ -187,6 +197,13 @@ private struct ReplyActions: View {
             }
             .frame(width: 44, height: 44)
             .contentShape(.rect)
+
+            Spacer()
+            Text(credit)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
         }
         .labelStyle(.iconOnly)
         .font(.subheadline)
@@ -198,10 +215,22 @@ private struct ReplyActions: View {
         }
     }
 
-    private var details: String {
+    // chats can mix models, so every reply says who wrote it.
+    private var credit: String {
         let speed = message.speed.map {
-            "\($0.formatted(.number.precision(.fractionLength(1)))) tokens per second"
+            "\($0.formatted(.number.precision(.fractionLength(0)))) tokens/s"
         }
-        return [message.model, speed].compactMap(\.self).joined(separator: "\n")
+        return [message.model, speed].compactMap(\.self).joined(separator: ", ")
+    }
+
+    private var details: String {
+        guard let used = message.tokens else {
+            return ""
+        }
+        guard let context = connection.current?.meta?.context, message.model == connection.model
+        else {
+            return "\(used.formatted()) tokens in use"
+        }
+        return "\(used.formatted()) of \(context.formatted()) tokens in use"
     }
 }

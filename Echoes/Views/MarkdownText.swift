@@ -4,19 +4,26 @@ import SwiftUI
 
 struct MarkdownText: View {
     let text: String
+    let isGrowing: Bool
+
+    @AppStorage("serif") private var serif = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ForEach(MarkdownBlock.parse(text)) { block in
-                BlockView(block: block)
+        let blocks = MarkdownBlock.parse(text.withMathAsCode)
+        VStack(alignment: .leading, spacing: 14) {
+            ForEach(blocks) { block in
+                BlockView(block: block, isGrowing: isGrowing && block.id == blocks.last?.id)
             }
         }
+        .lineSpacing(4)
+        .fontDesign(serif ? .serif : .default)
         .textSelection(.enabled)
     }
 }
 
 private struct BlockView: View {
     let block: MarkdownBlock
+    let isGrowing: Bool
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -42,12 +49,15 @@ private struct BlockView: View {
     @ViewBuilder private var content: some View {
         switch block.kind {
         case .paragraph:
-            Text(block.text)
+            RichText(text: block.text)
+                .arriving(isGrowing, count: block.text.characters.count)
         case .heading(let level):
-            Text(block.text)
+            RichText(text: block.text)
                 .font([.title2, .title3, .headline][min(level, 3) - 1])
                 .bold()
                 .padding(.top, 4)
+        case .code("math"):
+            FormulaBlock(latex: String(block.text.characters))
         case .code(let language):
             CodeBlock(code: String(block.text.characters), language: language)
         case .table(let rows):
@@ -111,7 +121,7 @@ private struct TableBlock: View {
                 ForEach(rows.indices, id: \.self) { row in
                     GridRow {
                         ForEach(rows[row].indices, id: \.self) { column in
-                            Text(rows[row][column])
+                            RichText(text: rows[row][column])
                                 .fontWeight(row == 0 ? .semibold : .regular)
                                 .frame(maxWidth: 240, alignment: .leading)
                         }

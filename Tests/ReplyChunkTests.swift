@@ -20,6 +20,7 @@ struct ReplyChunkTests {
         #expect(whole.promptProgress == 1)
         #expect(whole.text.hasSuffix("1 and itself."))
         #expect(whole.speed == chunks.last?.speed)
+        #expect(whole.tokens == 134)
 
         #expect(chunks.first?.promptProgress == 0)
         #expect(chunks.compactMap(\.promptProgress).last == 1)

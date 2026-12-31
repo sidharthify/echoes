@@ -4,7 +4,11 @@ import SwiftUI
 
 // what a new chat looks like before its first message.
 struct Greeting: View {
+    let attach: (AttachmentSource) -> Void
+    let write: () -> Void
+
     @Environment(Connection.self) private var connection
+    @AppStorage("searches") private var searches = false
     @State private var greeting = songs.randomElement() ?? ""
 
     // Pink Floyd songs that also work as a greeting.
@@ -32,13 +36,43 @@ struct Greeting: View {
                     .font(.title2.bold())
                 Text("\(connection.model) on \(connection.computer)")
                     .foregroundStyle(.secondary)
+                starts
+                    .padding(.vertical, 16)
                 Text("Models make things up sometimes, so check what matters.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .padding(.top, 8)
             }
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, 32)
+    }
+
+    // only offers what works with this model and this setup.
+    private var starts: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            start("Ask about a file", "doc.text") {
+                attach(.files)
+            }
+            if connection.current?.seesPictures == true {
+                start("Ask about a picture", "photo") {
+                    attach(Camera.isAvailable ? .camera : .photos)
+                }
+            }
+            if connection.search != nil {
+                start("Look something up", "magnifyingglass") {
+                    searches = true
+                    write()
+                }
+            }
+        }
+    }
+
+    private func start(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View
+    {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+        }
     }
 }

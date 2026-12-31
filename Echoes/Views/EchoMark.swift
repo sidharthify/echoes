@@ -34,6 +34,30 @@ struct EchoMark: View {
     }
 }
 
+// the same mark at the size of a letter, sending out echoes for as long as something is going on.
+struct EchoPulse: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        PhaseAnimator(reduceMotion ? [2] : [0, 1, 2]) { echoes in
+            ZStack {
+                ForEach([2, 1], id: \.self) { distance in
+                    Bubble()
+                        .opacity(echoes >= distance ? 0.6 / Double(distance) : 0)
+                        .offset(x: CGFloat(distance) * 3, y: CGFloat(distance) * -2.5)
+                }
+                Bubble()
+            }
+        } animation: { echoes in
+            .easeInOut(duration: echoes == 0 ? 0.5 : 0.35)
+        }
+        .foregroundStyle(.tint)
+        .frame(width: 15, height: 14)
+        .padding([.top, .trailing], 6)
+        .accessibilityHidden(true)
+    }
+}
+
 // drawn in the same 80 by 78 box as the icon.
 private struct Bubble: Shape {
     func path(in rect: CGRect) -> Path {

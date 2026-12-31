@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(Connection.self) private var connection
     @Environment(\.dismiss) private var dismiss
     @AppStorage("instructions") private var instructions = ""
+    @AppStorage("serif") private var serif = false
 
     var body: some View {
         NavigationStack {
@@ -42,6 +43,13 @@ struct SettingsView: View {
                     Text("Instructions")
                 } footer: {
                     Text("Sent to the model at the start of every chat.")
+                }
+
+                Section {
+                    Picker("Font for replies", selection: $serif) {
+                        Text("San Francisco").tag(false)
+                        Text("New York").tag(true)
+                    }
                 }
 
                 BackupSection()

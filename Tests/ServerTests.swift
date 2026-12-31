@@ -24,7 +24,7 @@ struct ServerTests {
     @Test func modelStates() throws {
         let json = """
             {"data": [
-                {"id": "a", "tags": ["fast"], "status": {"value": "loaded"}},
+                {"id": "a", "tags": ["fast"], "status": {"value": "loaded"}, "meta": {"n_ctx": 4096}},
                 {"id": "b", "status": {"value": "sleeping"}},
                 {"id": "c", "status": {"value": "unloaded", "failed": true}},
                 {"id": "d", "architecture": {"input_modalities": ["text", "image"]}}
@@ -33,6 +33,7 @@ struct ServerTests {
         let models = try JSONDecoder().decode(ModelList.self, from: Data(json.utf8)).data
         #expect(models.map(\.state) == [.loaded, .unloaded, .failed, .loaded])
         #expect(models.map(\.seesPictures) == [false, false, false, true])
+        #expect(models.map(\.meta?.context) == [4096, nil, nil, nil])
         #expect(models.first?.tags == ["fast"])
     }
 }

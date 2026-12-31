@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import Accessibility
 import Observation
 import UIKit
 
@@ -99,6 +100,7 @@ final class Replies {
             chat.undoBranch()
         } else {
             chat.messages.append(message)
+            AccessibilityNotification.Announcement("Reply finished").post()
         }
         store.save(chat)
     }

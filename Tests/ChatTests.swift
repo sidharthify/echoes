@@ -32,6 +32,11 @@ struct ChatTests {
                 == ["Today", "Yesterday", "Previous 7 days", "Previous 30 days", "Older"])
         #expect(periods.map(\.chats.count) == [1, 1, 2, 1, 1])
         #expect([Chat]().byPeriod().isEmpty)
+
+        var pinned = chats
+        pinned[5].isPinned = true
+        #expect(pinned.byPeriod().first == Period(title: "Pinned", chats: [pinned[5]]))
+        #expect(pinned.byPeriod().last?.title == "Previous 30 days")
     }
 
     @Test func searchCoversNamesAndMessages() {

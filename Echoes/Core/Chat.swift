@@ -18,6 +18,8 @@ struct Message: Codable, Hashable, Identifiable {
     var steps: [Step]?
     var model: String?
     var speed: Double?
+    // how much of the model's context the chat took up after this reply.
+    var tokens: Int?
     var problem: String?
 
     var isEmpty: Bool {
@@ -30,6 +32,7 @@ struct Chat: Codable, Hashable, Identifiable {
     var title: String?
     var messages: [Message] = []
     var branches: [Branch]?
+    var isPinned: Bool?
 
     var name: String {
         let first = messages.first

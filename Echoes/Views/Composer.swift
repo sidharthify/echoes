@@ -5,13 +5,13 @@ import SwiftUI
 struct Composer: View {
     @Binding var draft: Draft
     @Binding var editing: Message?
-    let seesPictures: Bool
+    @Binding var source: AttachmentSource?
+    let focus: FocusState<Bool>.Binding
+    // something worth knowing before sending.
+    let note: String?
     let isReplying: Bool
-    let startsFocused: Bool
     let send: () -> Void
     let stop: () -> Void
-
-    @FocusState private var isFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -26,8 +26,8 @@ struct Composer: View {
                         }
                     }
                 }
-                if !seesPictures, draft.attachments.contains(where: { $0.picture != nil }) {
-                    Text("This model can't see pictures, so it only gets the text in them.")
+                if let note {
+                    Text(note)
                 }
             }
             .font(.footnote)
@@ -35,7 +35,7 @@ struct Composer: View {
             .padding(.horizontal, 16)
 
             HStack(alignment: .bottom, spacing: 8) {
-                AttachButton(attachments: $draft.attachments)
+                AttachButton(attachments: $draft.attachments, source: $source)
 
                 VStack(alignment: .leading, spacing: 8) {
                     if !draft.attachments.isEmpty {
@@ -52,7 +52,7 @@ struct Composer: View {
                     }
                     TextField("Message", text: $draft.text, axis: .vertical)
                         .lineLimit(1...8)
-                        .focused($isFocused)
+                        .focused(focus)
                         .padding(.horizontal, 4)
                 }
                 .padding(.horizontal, 12)
@@ -69,7 +69,7 @@ struct Composer: View {
                         send()
                     }
                     // leaves the whole screen for reading the reply.
-                    isFocused = false
+                    focus.wrappedValue = false
                 }
                 .labelStyle(.iconOnly)
                 .fontWeight(.semibold)
@@ -84,11 +84,8 @@ struct Composer: View {
         }
         .padding(.horizontal)
         .padding(.bottom, 8)
-        .onAppear {
-            isFocused = startsFocused
-        }
         .onChange(of: editing) {
-            isFocused = editing != nil
+            focus.wrappedValue = editing != nil
         }
     }
 }
