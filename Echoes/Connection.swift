@@ -17,7 +17,8 @@ final class Connection {
     private let defaults = UserDefaults.standard
 
     init() {
-        server = defaults.string(forKey: "server").flatMap(URL.init).map(LlamaServer.init)
+        server = defaults.string(forKey: "server")
+            .flatMap(URL.init(serverAddress:)).map(LlamaServer.init)
         model = defaults.string(forKey: "model") ?? ""
     }
 
