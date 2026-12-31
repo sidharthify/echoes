@@ -8,6 +8,8 @@ struct MainView: View {
     @State private var chat = UUID()
     @State private var opensKeyboard = false
     @State private var showsChats = false
+    @State private var drafts: [Chat.ID: Draft] = [:]
+    @AppStorage("lastChat") private var lastChat = ""
 
     var body: some View {
         @Bindable var store = store
@@ -15,24 +17,39 @@ struct MainView: View {
             ChatSidebar(selection: chat, open: open, startNew: startNew)
         } content: {
             NavigationStack {
-                ChatView(id: chat, opensKeyboard: opensKeyboard)
-                    .id(chat)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button("Chats", systemImage: "line.3.horizontal") {
-                                showsChats = true
-                            }
-                        }
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button("New chat", systemImage: "square.and.pencil", action: startNew)
-                                .disabled(store[chat] == nil)
+                ChatView(
+                    id: chat, opensKeyboard: opensKeyboard, draft: $drafts[chat, default: Draft()]
+                )
+                .id(chat)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Chats", systemImage: "line.3.horizontal") {
+                            showsChats = true
                         }
                     }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("New chat", systemImage: "square.and.pencil", action: startNew)
+                            .disabled(store[chat] == nil)
+                    }
+                }
             }
+        }
+        .onAppear(perform: goBack)
+        .onChange(of: chat) {
+            lastChat = chat.uuidString
         }
         .alert("Couldn't save", isPresented: $store.problem.isPresent) {
         } message: {
             Text(store.problem ?? "")
+        }
+    }
+
+    // a chat from the last hour is probably not over yet.
+    private func goBack() {
+        if let last = UUID(uuidString: lastChat), let updated = store[last]?.updated,
+            updated > .now - 3600
+        {
+            chat = last
         }
     }
 

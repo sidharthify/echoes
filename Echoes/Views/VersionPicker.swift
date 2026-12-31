@@ -25,7 +25,7 @@ struct VersionPicker: View {
             show(versions[index])
         }
         .labelStyle(.iconOnly)
-        .frame(width: 36, height: 32)
+        .frame(width: 44, height: 44)
         .contentShape(.rect)
         .disabled(!versions.indices.contains(index))
     }

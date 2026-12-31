@@ -21,6 +21,8 @@ struct Drawer<Sidebar: View, Content: View>: View {
                     .frame(width: width)
                     .offset(x: (progress - 1) * 48)
                     .accessibilityHidden(!isOpen)
+                    // its bars would still be there for VoiceOver under the chat.
+                    .opacity(progress > 0 ? 1 : 0)
                 content
                     .accessibilityHidden(isOpen)
                     .overlay {
@@ -57,7 +59,6 @@ struct Drawer<Sidebar: View, Content: View>: View {
         }
         .background(Color(.secondarySystemBackground))
         .animation(.snappy, value: isOpen)
-        .sensoryFeedback(.impact(weight: .light), trigger: isOpen)
     }
 }
 

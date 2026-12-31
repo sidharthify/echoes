@@ -18,6 +18,8 @@ final class Reply {
         case writing
     }
 
+    // what the chat lays out, the view of this reply fills in the rest as it changes.
+    let placeholder: Message
     private(set) var message: Message
     private(set) var phase = Phase.sending
     private var thinkingSince: Date?
@@ -33,10 +35,17 @@ final class Reply {
     private static let mostRounds = 6
 
     private let web: WebTools?
+    private let background: BackgroundTime
 
-    init(model: String, web: WebTools?) {
-        message = Message(role: .assistant, model: model)
+    init(model: String, web: WebTools?, background: BackgroundTime) {
+        placeholder = Message(role: .assistant, model: model)
+        message = placeholder
         self.web = web
+        self.background = background
+    }
+
+    func interrupt() {
+        message.problem = "The reply was stopped while Echoes was in the background."
     }
 
     func run(_ prompt: Prompt, on server: LlamaServer) async {
@@ -94,10 +103,6 @@ final class Reply {
         return turns
     }
 
-    func interrupt(because reason: String) {
-        message.problem = reason
-    }
-
     // until the server starts on this reply, its model list is the only hint about the wait.
     private func watch(_ server: LlamaServer) async {
         while !hasStarted, (try? await Task.sleep(for: .seconds(1))) != nil {
@@ -132,6 +137,9 @@ final class Reply {
         } else if let progress = chunk.promptProgress {
             phase = .reading(progress)
         }
+        background.update(
+            words: (message.thinking.utf8.count + message.text.utf8.count) / 6,
+            status: phase == .writing ? "Writing" : "Thinking")
     }
 
     private func finishThinking() {

@@ -20,6 +20,16 @@ struct ModelMenu: View {
         if connection.search != nil {
             Toggle("Search the web", isOn: $searches)
         }
+        // a server with a single model has no status, and nothing it could unload.
+        ForEach(connection.models.filter { $0.state == .loaded && $0.status != nil }) { model in
+            Section {
+                Button("Unload \(model.id)", systemImage: "eject") {
+                    Task {
+                        await connection.unload(model)
+                    }
+                }
+            }
+        }
     }
 
     private func isPicked(_ model: Model) -> Binding<Bool> {

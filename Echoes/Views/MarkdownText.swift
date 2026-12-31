@@ -77,12 +77,28 @@ private struct CodeBlock: View {
             .padding([.horizontal, .top], 12)
 
             ScrollView(.horizontal) {
-                Text(code)
+                Text(colored(code))
                     .font(.system(.footnote, design: .monospaced))
                     .padding(12)
             }
         }
         .background(.fill.tertiary, in: .rect(cornerRadius: 12))
+    }
+}
+
+extension CodeBlock {
+    // two colors are enough to find your way around, and both hold up in dark mode.
+    private func colored(_ code: String) -> AttributedString {
+        let colors: [CodeToken.Kind: Color] = [
+            .comment: .secondary, .string: .brown, .number: .brown, .keyword: .accentColor,
+        ]
+        var text = AttributedString(code)
+        for token in CodeToken.find(in: code, language: language) {
+            if let range = Range(token.range, in: text) {
+                text[range].foregroundColor = colors[token.kind]
+            }
+        }
+        return text
     }
 }
 

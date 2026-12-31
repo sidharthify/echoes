@@ -8,6 +8,7 @@ struct AttachButton: View {
 
     @State private var picksPhotos = false
     @State private var picksFiles = false
+    @State private var takesPicture = false
     @State private var photos: [PhotosPickerItem] = []
     @State private var isLoading = false
     @State private var problem = ""
@@ -15,6 +16,11 @@ struct AttachButton: View {
 
     var body: some View {
         Menu {
+            if Camera.isAvailable {
+                Button("Camera", systemImage: "camera") {
+                    takesPicture = true
+                }
+            }
             Button("Photos", systemImage: "photo") {
                 picksPhotos = true
             }
@@ -33,6 +39,14 @@ struct AttachButton: View {
         .buttonBorderShape(.circle)
         .controlSize(.large)
         .disabled(isLoading)
+        .fullScreenCover(isPresented: $takesPicture) {
+            Camera { jpeg in
+                add {
+                    attachments.append(try await Attachment.picture(jpeg, name: "Picture"))
+                }
+            }
+            .ignoresSafeArea()
+        }
         .photosPicker(isPresented: $picksPhotos, selection: $photos, matching: .images)
         .fileImporter(
             isPresented: $picksFiles, allowedContentTypes: [.item], allowsMultipleSelection: true

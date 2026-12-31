@@ -16,6 +16,16 @@ struct LlamaServer {
         return list.data
     }
 
+    func unload(_ model: Model.ID) async throws {
+        var request = URLRequest(url: url.appending(path: "models/unload"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(["model": model])
+        request.timeoutInterval = 20
+        let (data, response) = try await reach { try await URLSession.shared.data(for: request) }
+        try check(response, body: data)
+    }
+
     // calls receive for every piece of the reply and returns once it's complete.
     func reply(to prompt: Prompt, receive: (ReplyChunk) -> Void) async throws {
         var request = URLRequest(url: url.appending(path: "v1/chat/completions"))

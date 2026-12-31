@@ -42,13 +42,16 @@ struct UserMessage: View {
 }
 
 struct ReplyView: View {
-    let message: Message
-    // nil once the reply is done.
-    let phase: Reply.Phase?
-    // nil while another reply is coming in.
-    let retry: (() -> Void)?
+    let saved: Message
+    // only there while the reply is coming in. reading it here and not in the chat means a new
+    // word redraws this view and nothing else.
+    let live: Reply?
+    // takes another model to try, if any. nil while a reply is coming in.
+    let retry: ((Model.ID?) -> Void)?
 
     var body: some View {
+        let message = live?.message ?? saved
+        let phase = live?.phase
         VStack(alignment: .leading, spacing: 12) {
             if !message.thinking.isEmpty {
                 Thinking(message: message, isLive: phase == .thinking)
@@ -146,31 +149,44 @@ private struct Thinking: View {
 
 private struct ReplyActions: View {
     let message: Message
-    let retry: (() -> Void)?
+    let retry: ((Model.ID?) -> Void)?
 
+    @Environment(Connection.self) private var connection
     @State private var isSelecting = false
 
     var body: some View {
-        HStack(spacing: 4) {
-            if !message.text.isEmpty {
-                CopyButton(text: message.text)
-                    .frame(width: 44, height: 32)
-            }
-            if let retry {
-                Button("Try again", systemImage: "arrow.clockwise", action: retry)
-                    .frame(width: 44, height: 32)
-            }
-            if !message.text.isEmpty {
-                Menu("More", systemImage: "ellipsis") {
-                    Section(details) {
-                        Button("Select text", systemImage: "text.cursor") {
-                            isSelecting = true
-                        }
-                        ShareLink(item: message.text)
+        HStack(spacing: 0) {
+            Group {
+                if !message.text.isEmpty {
+                    CopyButton(text: message.text)
+                }
+                if let retry {
+                    Button("Try again", systemImage: "arrow.clockwise") {
+                        retry(nil)
                     }
                 }
-                .frame(width: 44, height: 32)
+                Menu("More", systemImage: "ellipsis") {
+                    Section(details) {
+                        if !message.text.isEmpty {
+                            Button("Select text", systemImage: "text.cursor") {
+                                isSelecting = true
+                            }
+                            ShareLink(item: message.text)
+                        }
+                        if let retry {
+                            Menu("Try again with", systemImage: "arrow.trianglehead.swap") {
+                                ForEach(connection.models) { model in
+                                    Button(model.id) {
+                                        retry(model.id)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
+            .frame(width: 44, height: 44)
+            .contentShape(.rect)
         }
         .labelStyle(.iconOnly)
         .font(.subheadline)

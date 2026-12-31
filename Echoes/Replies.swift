@@ -44,7 +44,8 @@ final class Replies {
         answer(chat)
     }
 
-    func retry(_ message: Message, in id: Chat.ID) {
+    func retry(_ message: Message, in id: Chat.ID, with model: Model.ID? = nil) {
+        connection.model = model ?? connection.model
         guard var chat = store[id] else {
             return
         }
@@ -74,16 +75,16 @@ final class Replies {
             thinking: defaults.bool(forKey: "thinking")
         )
         let web = engine.map { WebTools(engine: $0, chat: chat) }
-        let reply = Reply(model: connection.model, web: web)
-        // iOS gives the app about 30 seconds once it's off the screen, then calls the handler.
-        let background = UIApplication.shared.beginBackgroundTask { [weak self] in
-            reply.interrupt(because: "iOS paused Echoes before the reply was done.")
-            self?.stop(chat.id)
-        }
+        let background = BackgroundTime(title: chat.name)
+        let reply = Reply(model: connection.model, web: web, background: background)
         let task = Task {
             await reply.run(prompt, on: server)
             finish(reply.message, in: chat.id)
-            UIApplication.shared.endBackgroundTask(background)
+            background.end()
+        }
+        background.expired = {
+            reply.interrupt()
+            task.cancel()
         }
         running[chat.id] = Running(reply: reply, task: task)
     }

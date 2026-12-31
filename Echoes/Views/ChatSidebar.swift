@@ -42,7 +42,7 @@ struct ChatSidebar: View {
                     ContentUnavailableView.search(text: query)
                 }
             }
-            .navigationTitle("Echoes")
+            .navigationTitle("Chats")
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
             .toolbar {
                 ToolbarItem(placement: .bottomBar) {
@@ -98,6 +98,7 @@ private struct ChatRow: View {
                 name = chat.name
                 isRenaming = true
             }
+            ShareLink(item: chat.markdown, preview: SharePreview(chat.name))
             Button("Delete", systemImage: "trash", role: .destructive) {
                 isDeleting = true
             }

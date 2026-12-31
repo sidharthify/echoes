@@ -93,6 +93,16 @@ final class Connection {
         }
     }
 
+    // gives the computer its memory back, for a game or anything else that needs it.
+    func unload(_ model: Model) async {
+        do {
+            try await server?.unload(model.id)
+        } catch {
+            problem = error.localizedDescription
+        }
+        await refresh()
+    }
+
     // a model that was renamed or removed on the server can't stay picked.
     private func update(_ models: [Model]) {
         self.models = models

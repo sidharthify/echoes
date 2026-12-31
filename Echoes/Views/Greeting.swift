@@ -32,6 +32,10 @@ struct Greeting: View {
                     .font(.title2.bold())
                 Text("\(connection.model) on \(connection.computer)")
                     .foregroundStyle(.secondary)
+                Text("Models make things up sometimes, so check what matters.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 8)
             }
         }
         .multilineTextAlignment(.center)
