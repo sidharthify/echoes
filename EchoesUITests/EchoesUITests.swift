@@ -16,17 +16,16 @@ final class EchoesUITests: XCTestCase {
     func testFastModel() {
         app.launch()
         connect(to: "127.0.0.1:8098")
-        ask("Go.")
-        XCTAssert(text("Thinking").waitForExistence(timeout: 10))
-        sleep(3)
-        shoot("fast-thinking")
-        text("Thinking").tap()
-        sleep(2)
-        shoot("fast-thinking-open")
+        for round in 1...2 {
+            ask("Go.")
+            sleep(6)
+            shoot("fast-\(round)-writing")
+            waitForReply()
+            shoot("fast-\(round)-done")
+        }
         app.swipeDown()
-        waitForReply()
-        XCTAssertEqual(app.state, .runningForeground)
-        shoot("fast-done")
+        XCTAssert(app.buttons["Scroll to the end"].waitForExistence(timeout: 5))
+        shoot("fast-scrolled")
     }
 
     func testFirstDay() {
