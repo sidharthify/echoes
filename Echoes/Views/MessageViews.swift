@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import SwiftUI
+
+struct UserMessage: View {
+    let message: Message
+    let edit: (Message) -> Void
+
+    var body: some View {
+        Text(message.text)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(.fill.secondary, in: .rect(cornerRadius: 20))
+            .contentShape(.contextMenuPreview, .rect(cornerRadius: 20))
+            .contextMenu {
+                Button("Copy", systemImage: "doc.on.doc") {
+                    UIPasteboard.general.string = message.text
+                }
+                Button("Edit", systemImage: "pencil") {
+                    edit(message)
+                }
+            }
+            .padding(.leading, 48)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+}
+
+struct ReplyView: View {
+    let message: Message
+    let chat: Chat.ID
+    // nil once the reply is done.
+    let phase: Reply.Phase?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if !message.thinking.isEmpty {
+                Thinking(message: message, isLive: phase == .thinking)
+            }
+            if let wait = phase?.wait {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(wait)
+                        .foregroundStyle(.secondary)
+                }
+                .font(.subheadline)
+            }
+            MarkdownText(text: message.text)
+            if let problem = message.problem {
+                Text(problem)
+                    .font(.subheadline)
+                    .foregroundStyle(.red)
+            }
+            if phase == nil {
+                ReplyActions(message: message, chat: chat)
+            }
+        }
+    }
+}
+
+extension Reply.Phase {
+    // what the user is waiting for, until the reply itself says something.
+    fileprivate var wait: String? {
+        switch self {
+        case .sending: "Sending"
+        case .queued: "Waiting for another reply to finish"
+        case .loading: "Loading the model"
+        case .reading(let progress):
+            "Reading, \(progress.formatted(.percent.precision(.fractionLength(0))))"
+        case .thinking, .writing: nil
+        }
+    }
+}
+
+private struct Thinking: View {
+    let message: Message
+    let isLive: Bool
+
+    var body: some View {
+        DisclosureGroup {
+            Text(message.thinking.trimmingCharacters(in: .whitespacesAndNewlines))
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 8)
+        } label: {
+            HStack(spacing: 8) {
+                if isLive {
+                    ProgressView()
+                }
+                Text(title)
+            }
+        }
+        .font(.subheadline)
+        .tint(.secondary)
+    }
+
+    private var title: String {
+        guard let time = message.thinkingTime else {
+            return "Thinking"
+        }
+        let duration = Duration.seconds(max(1, time))
+        return "Thought for \(duration.formatted(.units(allowed: [.minutes, .seconds])))"
+    }
+}
+
+private struct ReplyActions: View {
+    let message: Message
+    let chat: Chat.ID
+
+    @Environment(Replies.self) private var replies
+    @State private var isSelecting = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if !message.text.isEmpty {
+                CopyButton(text: message.text)
+                    .frame(width: 44, height: 32)
+            }
+            Button("Try again", systemImage: "arrow.clockwise") {
+                replies.retry(message, in: chat)
+            }
+            .frame(width: 44, height: 32)
+            if !message.text.isEmpty {
+                Menu("More", systemImage: "ellipsis") {
+                    Section(details) {
+                        Button("Select text", systemImage: "text.cursor") {
+                            isSelecting = true
+                        }
+                        ShareLink(item: message.text)
+                    }
+                }
+                .frame(width: 44, height: 32)
+            }
+        }
+        .labelStyle(.iconOnly)
+        .font(.subheadline)
+        .tint(.secondary)
+        // lines the first icon up with the text above it.
+        .padding(.leading, -12)
+        .sheet(isPresented: $isSelecting) {
+            TextSelection(text: message.text)
+        }
+    }
+
+    private var details: String {
+        let speed = message.speed.map {
+            "\($0.formatted(.number.precision(.fractionLength(1)))) tokens per second"
+        }
+        return [message.model, speed].compactMap(\.self).joined(separator: "\n")
+    }
+}

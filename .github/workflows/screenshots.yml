@@ -1,0 +1,69 @@
+name: Screenshots
+
+on:
+  push:
+    paths:
+      - 'Echoes/**'
+      - 'EchoesUITests/**'
+      - 'Echoes.xcodeproj/**'
+      - '.github/workflows/screenshots.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: xcode-27
+    timeout-minutes: 45
+
+    env:
+      DEVICE: platform=iOS Simulator,name=iPhone 17e,OS=27.2
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
+
+      - name: Cache models
+        id: models
+        uses: actions/cache@v4
+        with:
+          path: models
+          key: lfm3-1.7b-qwen3.5-0.8b
+
+      - name: Download models
+        if: steps.models.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p models
+          curl -fsSL -o models/lfm3-1.7b.gguf https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/main/LFM3-1.7B-Q4_K_M.gguf
+          curl -fsSL -o models/qwen3.5-0.8b.gguf https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf
+
+      - name: Build
+        run: xcodebuild -project Echoes.xcodeproj -scheme Echoes -destination "$DEVICE" -derivedDataPath build -quiet build-for-testing
+
+      - name: Start llama-server
+        run: |
+          brew install llama.cpp
+          cd models
+          nohup llama-server --port 8099 --models-max 1 --models-preset ../EchoesUITests/models.ini > ../server.log 2>&1 &
+          curl -sf --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:8099/v1/models
+
+      - name: Take screenshots
+        run: xcodebuild -project Echoes.xcodeproj -scheme Echoes -destination "$DEVICE" -derivedDataPath build -resultBundlePath result.xcresult test-without-building
+
+      - name: Export screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path result.xcresult --output-path shots
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: |
+            shots
+            server.log

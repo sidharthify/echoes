@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import SwiftUI
+
+struct SettingsView: View {
+    @Environment(Connection.self) private var connection
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("instructions") private var instructions = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    NavigationLink {
+                        ServerForm()
+                    } label: {
+                        LabeledContent("Server", value: connection.server?.url.host() ?? "")
+                    }
+                } footer: {
+                    Text(connection.problem ?? "Connected, \(connection.models.count) models.")
+                }
+
+                Section {
+                    TextField(
+                        "Answer briefly and use metric units", text: $instructions, axis: .vertical
+                    )
+                    .lineLimit(3...10)
+                } header: {
+                    Text("Instructions")
+                } footer: {
+                    Text("Sent to the model at the start of every chat.")
+                }
+
+                BackupSection()
+
+                Section {
+                    Link(
+                        "Source code",
+                        destination: URL(string: "https://github.com/sidharthify/echoes")!)
+                    LabeledContent("Version", value: Bundle.main.version)
+                }
+            }
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) {
+                        dismiss()
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct BackupSection: View {
+    @Environment(ChatStore.self) private var store
+    @State private var isPicking = false
+    @State private var isWorking = false
+    @State private var result: String?
+
+    var body: some View {
+        Section {
+            if let folder = store.backup?.folder {
+                LabeledContent("Folder", value: folder.lastPathComponent)
+            }
+            Button(store.backup == nil ? "Choose a folder" : "Change folder") {
+                isPicking = true
+            }
+            .disabled(isWorking)
+            if store.backup != nil {
+                Button("Stop backing up", role: .destructive) {
+                    store.stopBackingUp()
+                    result = nil
+                }
+            }
+        } header: {
+            Text("Backup")
+        } footer: {
+            VStack(alignment: .leading, spacing: 8) {
+                if let message = store.backupProblem ?? result {
+                    Text(message)
+                        .foregroundStyle(.primary)
+                }
+                Text(
+                    "Every chat is also saved to this folder. Pick one in iCloud Drive and your chats survive losing the phone. To get them back, choose the same folder again."
+                )
+            }
+        }
+        .fileImporter(isPresented: $isPicking, allowedContentTypes: [.folder]) { picked in
+            isWorking = true
+            Task {
+                do {
+                    let restored = try await store.backUp(to: try picked.get())
+                    result =
+                        restored == 0 ? "Your chats are backed up." : "Restored \(restored) chats."
+                } catch {
+                    result = error.localizedDescription
+                }
+                isWorking = false
+            }
+        }
+    }
+}
+
+extension Bundle {
+    fileprivate var version: String {
+        object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    }
+}

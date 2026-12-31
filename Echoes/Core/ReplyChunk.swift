@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import Foundation
+
+// what one line of a streamed reply adds to it.
+struct ReplyChunk: Equatable {
+    var text = ""
+    var thinking = ""
+    var promptProgress: Double?
+    var speed: Double?
+    var ranOutOfContext = false
+}
+
+extension ReplyChunk {
+    private struct Payload: Decodable {
+        struct Choice: Decodable {
+            struct Delta: Decodable {
+                let content: String?
+                let reasoningContent: String?
+            }
+
+            let delta: Delta
+            let finishReason: String?
+        }
+
+        struct Progress: Decodable {
+            let total: Double
+            let processed: Double
+        }
+
+        struct Timings: Decodable {
+            let predictedPerSecond: Double
+        }
+
+        let choices: [Choice]?
+        let promptProgress: Progress?
+        let timings: Timings?
+        let error: ServerRefusal?
+    }
+
+    init?(line: String) throws {
+        let prefix = "data: "
+        guard line.hasPrefix(prefix), !line.hasSuffix("[DONE]") else {
+            return nil
+        }
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let payload = try decoder.decode(
+            Payload.self, from: Data(line.dropFirst(prefix.count).utf8))
+        if let error = payload.error {
+            throw error
+        }
+
+        let choice = payload.choices?.first
+        text = choice?.delta.content ?? ""
+        thinking = choice?.delta.reasoningContent ?? ""
+        promptProgress = payload.promptProgress.map { $0.processed / $0.total }
+        speed = payload.timings?.predictedPerSecond
+        ranOutOfContext = choice?.finishReason == "length"
+    }
+}
