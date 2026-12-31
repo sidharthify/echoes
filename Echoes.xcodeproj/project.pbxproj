@@ -32,6 +32,7 @@
 		EC0000000000000000000061 /* Exceptions for "EchoesUITests" folder in "EchoesUITests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				"fast-server.py",
 				models.ini,
 			);
 			target = EC0000000000000000000011 /* EchoesUITests */;

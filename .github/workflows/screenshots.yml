@@ -1,91 +1,32 @@
 name: Screenshots
-
 on:
   push:
-    paths:
-      - 'Echoes/**'
-      - 'EchoesUITests/**'
-      - 'Echoes.xcodeproj/**'
-      - '.github/workflows/screenshots.yml'
-  workflow_dispatch:
-
-concurrency:
-  group: screenshots-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  screenshots:
+  crash:
     runs-on: xcode-27
-    timeout-minutes: 45
-
+    timeout-minutes: 30
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
-
-      - name: Boot simulator
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
+      - name: Boot
         run: |
           udid=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name == "iPhone 17e")] | last | .udid')
           xcrun simctl boot "$udid"
           echo "UDID=$udid" >> "$GITHUB_ENV"
-
-      - name: Cache models
-        id: models
-        uses: actions/cache@v4
-        with:
-          path: models
-          key: lfm3-1.7b-qwen3.5-0.8b
-
-      - name: Download models
-        if: steps.models.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p models
-          curl -fsSL -o models/lfm3-1.7b.gguf https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/resolve/main/LFM3-1.7B-Q4_K_M.gguf
-          curl -fsSL -o models/qwen3.5-0.8b.gguf https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf
-
       - name: Build
         run: xcodebuild -project Echoes.xcodeproj -scheme Echoes -destination "id=$UDID" -derivedDataPath build -quiet build-for-testing
-
-      - name: Start llama-server
+      - name: Stress
         run: |
-          brew install llama.cpp
-          cd models
-          nohup llama-server --port 8099 --models-max 1 --models-preset ../EchoesUITests/models.ini > ../server.log 2>&1 &
-          curl -sf --retry 120 --retry-delay 1 --retry-connrefused http://127.0.0.1:8099/v1/models
-
-      - name: Prepare simulator
-        run: |
+          python3 EchoesUITests/fast-server.py > fast.log 2>&1 &
           xcrun simctl bootstatus "$UDID"
-          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100
-          files=$(xcrun simctl get_app_container "$UDID" com.apple.DocumentsApp groups | awk '/FileProvider.LocalStorage/ {print $2}')
-          mkdir -p "$files/File Provider Storage/Chat backup"
-          echo "The password is lighthouse." > "$files/File Provider Storage/notes.md"
-
-      - name: Take screenshots
-        run: |
-          run() {
-            xcodebuild -project Echoes.xcodeproj -scheme Echoes -destination "id=$UDID" -derivedDataPath build -resultBundlePath "results/$1.xcresult" -only-testing "EchoesUITests/EchoesUITests/$1" test-without-building
-          }
-          run testFirstDay
-          xcrun simctl ui "$UDID" appearance dark
-          run testDarkMode
-          xcrun simctl uninstall "$UDID" com.sidharthify.Echoes
-          run testNewPhone
-
-      - name: Export screenshots
+          xcodebuild -project Echoes.xcodeproj -scheme Echoes -destination "id=$UDID" -derivedDataPath build -resultBundlePath results/testFastModel.xcresult -only-testing EchoesUITests/EchoesUITests/testFastModel test-without-building
+      - name: Collect
         if: always()
         run: |
-          for result in results/*.xcresult; do
-            xcrun xcresulttool export attachments --path "$result" --output-path "shots/$(basename "$result" .xcresult)"
-          done
-
-      - name: Upload screenshots
+          xcrun xcresulttool export attachments --path results/testFastModel.xcresult --output-path shots
+          mkdir -p shots/logs && cp ~/Library/Logs/DiagnosticReports/Echoes* shots/logs/ || true
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: screenshots
-          path: |
-            shots
-            server.log
+          name: crash
+          path: shots
