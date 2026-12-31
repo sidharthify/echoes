@@ -35,13 +35,13 @@ struct ServerForm: View {
                 }
             }
         }
-        .navigationTitle("Connect")
+        .navigationTitle("Your computer")
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 if isConnecting {
                     ProgressView()
                 } else {
-                    Button("Connect", action: connect)
+                    Button("Connect", role: .confirm, action: connect)
                         .disabled(address.isEmpty)
                 }
             }
@@ -64,6 +64,7 @@ struct ServerForm: View {
                 dismiss()
             } catch {
                 problem = error.localizedDescription
+                isFocused = true
             }
             isConnecting = false
         }

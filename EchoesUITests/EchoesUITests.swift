@@ -26,14 +26,18 @@ final class EchoesUITests: XCTestCase {
     private func connect() {
         let address = app.textFields["my-pc.example.ts.net"]
         XCTAssert(address.waitForExistence(timeout: 20))
+        let keyboardTip = app.buttons["Continue"]
+        if keyboardTip.waitForExistence(timeout: 5) {
+            keyboardTip.tap()
+        }
         shoot("connect")
 
         address.typeText("127.0.0.1:1\n")
         XCTAssert(text(containing: "Can't connect").waitForExistence(timeout: 20))
         shoot("connect-problem")
 
-        let typed = String(repeating: XCUIKeyboardKey.delete.rawValue, count: 11)
-        address.typeText(typed + server)
+        address.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 11))
+        address.typeText(server)
         app.buttons["Connect"].tap()
         XCTAssert(app.staticTexts["No chats yet"].waitForExistence(timeout: 20))
         shoot("no-chats")
