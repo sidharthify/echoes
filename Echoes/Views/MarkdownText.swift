@@ -16,7 +16,7 @@ struct MarkdownText: View {
             }
         }
         .lineSpacing(4)
-        .fontDesign(serif ? .serif : .default)
+        .fontDesign(serif ? .serif : nil)
         .textSelection(.enabled)
     }
 }
@@ -88,7 +88,8 @@ private struct CodeBlock: View {
 
             ScrollView(.horizontal) {
                 Text(colored(code))
-                    .font(.system(.footnote, design: .monospaced))
+                    .font(.footnote)
+                    .fontDesign(.monospaced)
                     .padding(12)
             }
         }

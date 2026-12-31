@@ -20,6 +20,8 @@ extension CodeToken {
         "bash", "cmake", "dockerfile", "fish", "ini", "make", "makefile", "nix", "perl", "py",
         "python", "rb", "ruby", "sh", "shell", "toml", "yaml", "yml", "zsh",
     ]
+    // everywhere else two dashes take one away from a number.
+    private static let dashComments: Set = ["ada", "elm", "haskell", "hs", "lua", "sql", "vhdl"]
 
     private static let keywords = """
         and as async await break case catch class const continue def default defer do elif else \
@@ -31,8 +33,15 @@ extension CodeToken {
         """
 
     static func find(in code: String, language: String?) -> [CodeToken] {
-        let isHash = hashComments.contains(language?.lowercased() ?? "")
-        let comment = isHash ? "#[^\\n]*" : "//[^\\n]*|/\\*[\\s\\S]*?(?:\\*/|$)|--[^\\n]*"
+        let language = language?.lowercased() ?? ""
+        let comment =
+            if hashComments.contains(language) {
+                "#[^\\n]*"
+            } else if dashComments.contains(language) {
+                "--[^\\n]*"
+            } else {
+                "//[^\\n]*|/\\*[\\s\\S]*?(?:\\*/|$)"
+            }
         let words = keywords.split(separator: " ").joined(separator: "|")
         // whichever starts first wins, so a keyword inside a comment stays part of the comment.
         let pattern =

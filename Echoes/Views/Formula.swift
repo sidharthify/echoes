@@ -67,7 +67,9 @@ struct RichText: View {
     private func part(_ run: AttributedString) -> Text {
         let plain = String(run.characters)
         guard plain.hasPrefix(String.formulaMark) else {
-            return Text(run)
+            // the font picked for replies would win over the one code comes with.
+            let isCode = run.inlinePresentationIntent?.contains(.code) == true
+            return isCode ? Text(run).fontDesign(.monospaced) : Text(run)
         }
         let latex = String(plain.dropFirst())
         guard let formula = Formula.draw(latex, size: size, mode: .text) else {

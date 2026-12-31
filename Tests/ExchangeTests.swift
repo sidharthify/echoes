@@ -36,6 +36,8 @@ struct CodeTokenTests {
                 == ["keyword return", "string \"a // b\"", "comment // if 0x1F"])
         #expect(tokens("#include <a.h>\nint x = 42;", "c") == ["number 42"])
         #expect(tokens("/* still open", "c") == ["comment /* still open"])
+        #expect(tokens("j--; i", "c").isEmpty)
+        #expect(tokens("j -- why", "lua") == ["comment -- why"])
     }
 
     @Test func hashLanguages() {
