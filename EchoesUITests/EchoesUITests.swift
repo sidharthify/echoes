@@ -12,10 +12,27 @@ final class EchoesUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    // a fast model that thinks for long used to send the layout into a loop.
+    func testFastModel() {
+        app.launch()
+        connect(to: "127.0.0.1:8098")
+        ask("Go.")
+        XCTAssert(text("Thinking").waitForExistence(timeout: 10))
+        sleep(3)
+        shoot("fast-thinking")
+        text("Thinking").tap()
+        sleep(2)
+        shoot("fast-thinking-open")
+        app.swipeDown()
+        waitForReply()
+        XCTAssertEqual(app.state, .runningForeground)
+        shoot("fast-done")
+    }
+
     func testFirstDay() {
         app.launch()
         showProblemWithAddress()
-        connect()
+        connect(to: "127.0.0.1:8099")
         shoot("greeting")
 
         ask("What can I cook with red lentils and spinach? Answer in two short sentences.")
@@ -63,7 +80,7 @@ final class EchoesUITests: XCTestCase {
     // the workflow deletes the app before this one.
     func testNewPhone() {
         app.launch()
-        connect()
+        connect(to: "127.0.0.1:8099")
         openSettings()
         app.buttons["Choose a folder"].tap()
         pick("Chat backup")
@@ -83,8 +100,8 @@ final class EchoesUITests: XCTestCase {
         address.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 11))
     }
 
-    private func connect() {
-        addressField().typeText("127.0.0.1:8099")
+    private func connect(to server: String) {
+        addressField().typeText(server)
         app.buttons["Connect"].tap()
         XCTAssert(app.buttons["Chats"].waitForExistence(timeout: 20))
         sleep(1)

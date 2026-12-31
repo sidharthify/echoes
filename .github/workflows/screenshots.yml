@@ -68,6 +68,9 @@ jobs:
           run() {
             xcodebuild -project Echoes.xcodeproj -scheme Echoes -destination "id=$UDID" -derivedDataPath build -resultBundlePath "results/$1.xcresult" -only-testing "EchoesUITests/EchoesUITests/$1" test-without-building
           }
+          python3 EchoesUITests/fast-server.py > /dev/null 2>&1 &
+          run testFastModel
+          xcrun simctl uninstall "$UDID" com.sidharthify.Echoes
           run testFirstDay
           xcrun simctl ui "$UDID" appearance dark
           run testDarkMode

@@ -24,6 +24,11 @@ final class Reply {
     private var hasStarted = false
     private var calls: [ToolCall] = []
 
+    // a fast model writes far more often than anyone could see, so its words are shown in batches.
+    @ObservationIgnored private var unseen = ReplyChunk()
+    @ObservationIgnored private var lastShown = ContinuousClock.now
+    private static let pause = Duration.milliseconds(80)
+
     // small models can go on searching forever.
     private static let mostRounds = 6
 
@@ -41,7 +46,7 @@ final class Reply {
             // the reply itself may wait for minutes, so a computer that's off has to show up here.
             _ = try await server.models()
             async let _ = watch(server)
-            try await server.reply(to: prompt, receive: receive)
+            try await write(prompt, on: server)
             while !calls.isEmpty {
                 prompt.messages += await answerCalls()
                 rounds += 1
@@ -50,7 +55,7 @@ final class Reply {
                     prompt.tools = nil
                 }
                 try Task.checkCancellation()
-                try await server.reply(to: prompt, receive: receive)
+                try await write(prompt, on: server)
             }
         } catch {
             if !Task.isCancelled {
@@ -58,6 +63,17 @@ final class Reply {
             }
         }
         message.date = .now
+    }
+
+    private func write(_ prompt: Prompt, on server: LlamaServer) async throws {
+        defer { showUnseen() }
+        try await server.reply(to: prompt) { chunk in
+            hasStarted = true
+            unseen.append(chunk)
+            if lastShown.duration(to: .now) > Self.pause {
+                showUnseen()
+            }
+        }
     }
 
     // looks up what the model asked for and returns the turns its prompt goes on with.
@@ -92,8 +108,11 @@ final class Reply {
         }
     }
 
-    private func receive(_ chunk: ReplyChunk) {
-        hasStarted = true
+    private func showUnseen() {
+        let chunk = unseen
+        unseen = ReplyChunk()
+        lastShown = .now
+
         message.thinking += chunk.thinking
         message.text += chunk.text
         for piece in chunk.toolCalls {

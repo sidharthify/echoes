@@ -63,28 +63,31 @@ struct ChatView: View {
         } action: { _, isAtBottom in
             self.isAtBottom = isAtBottom
         }
-        .safeAreaBar(edge: .bottom) {
-            VStack(spacing: 8) {
-                if !isAtBottom {
-                    Button("Scroll to the end", systemImage: "chevron.down") {
-                        withAnimation {
-                            position.scrollTo(edge: .bottom)
-                        }
+        // floats over the chat instead of sitting in the bar. there it would resize the chat, which
+        // decides whether this button shows, and the two would keep setting each other off.
+        .overlay(alignment: .bottom) {
+            if !isAtBottom {
+                Button("Scroll to the end", systemImage: "chevron.down") {
+                    withAnimation {
+                        position.scrollTo(edge: .bottom)
                     }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
                 }
-                Composer(
-                    draft: $draft,
-                    editing: $editing,
-                    seesPictures: connection.current?.seesPictures ?? false,
-                    isReplying: reply != nil,
-                    startsFocused: opensKeyboard,
-                    send: send,
-                    stop: { replies.stop(id) }
-                )
+                .labelStyle(.iconOnly)
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .padding(.bottom, 8)
             }
+        }
+        .safeAreaBar(edge: .bottom) {
+            Composer(
+                draft: $draft,
+                editing: $editing,
+                seesPictures: connection.current?.seesPictures ?? false,
+                isReplying: reply != nil,
+                startsFocused: opensKeyboard,
+                send: send,
+                stop: { replies.stop(id) }
+            )
         }
         .navigationTitle(connection.model)
         .navigationSubtitle(connection.status)

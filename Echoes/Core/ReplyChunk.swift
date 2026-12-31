@@ -10,6 +10,15 @@ struct ReplyChunk: Equatable {
     var promptProgress: Double?
     var speed: Double?
     var ranOutOfContext = false
+
+    mutating func append(_ next: ReplyChunk) {
+        text += next.text
+        thinking += next.thinking
+        toolCalls += next.toolCalls
+        promptProgress = next.promptProgress ?? promptProgress
+        speed = next.speed ?? speed
+        ranOutOfContext = ranOutOfContext || next.ranOutOfContext
+    }
 }
 
 extension ReplyChunk {

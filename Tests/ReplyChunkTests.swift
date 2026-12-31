@@ -13,6 +13,14 @@ struct ReplyChunkTests {
         let lines = try String(contentsOf: file, encoding: .utf8).split(separator: "\n")
         let chunks = try lines.compactMap { try ReplyChunk(line: String($0)) }
 
+        var whole = ReplyChunk()
+        for chunk in chunks {
+            whole.append(chunk)
+        }
+        #expect(whole.promptProgress == 1)
+        #expect(whole.text.hasSuffix("1 and itself."))
+        #expect(whole.speed == chunks.last?.speed)
+
         #expect(chunks.first?.promptProgress == 0)
         #expect(chunks.compactMap(\.promptProgress).last == 1)
         #expect(chunks.map(\.thinking).joined().hasPrefix("We need to answer"))
