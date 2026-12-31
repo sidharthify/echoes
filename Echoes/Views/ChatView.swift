@@ -67,11 +67,7 @@ struct ChatView: View {
         )
         .overlay {
             if messages.isEmpty, draft.isEmpty {
-                Greeting {
-                    source = $0
-                } write: {
-                    isWriting = true
-                }
+                Greeting()
             }
         }
         .defaultScrollAnchor(.bottom, for: .initialOffset)
@@ -131,16 +127,28 @@ struct ChatView: View {
         // the hard one puts a band with a line on it behind the message field.
         .scrollEdgeEffectStyle(.soft, for: .all)
         .safeAreaBar(edge: .bottom) {
-            Composer(
-                draft: $draft,
-                editing: $editing,
-                source: $source,
-                focus: $isWriting,
-                note: note(on: messages),
-                isReplying: reply != nil,
-                send: send,
-                stop: { replies.stop(id) }
-            )
+            VStack(spacing: 12) {
+                if messages.isEmpty, draft.isEmpty, connection.problem == nil {
+                    Starts {
+                        source = $0
+                    } write: {
+                        isWriting = true
+                    }
+                    .transition(.opacity)
+                }
+                Composer(
+                    draft: $draft,
+                    editing: $editing,
+                    source: $source,
+                    focus: $isWriting,
+                    note: note(on: messages),
+                    isReplying: reply != nil,
+                    send: send,
+                    stop: { replies.stop(id) }
+                )
+            }
+            .padding(.top, 8)
+            .animation(.easeOut(duration: 0.2), value: draft.isEmpty)
         }
         .onAppear {
             isWriting = opensKeyboard

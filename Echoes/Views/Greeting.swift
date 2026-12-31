@@ -4,11 +4,7 @@ import SwiftUI
 
 // what a new chat looks like before its first message.
 struct Greeting: View {
-    let attach: (AttachmentSource) -> Void
-    let write: () -> Void
-
     @Environment(Connection.self) private var connection
-    @AppStorage("searches") private var searches = false
     @State private var greeting = songs.randomElement() ?? ""
 
     // Pink Floyd songs that also work as a greeting.
@@ -17,24 +13,23 @@ struct Greeting: View {
     ]
 
     var body: some View {
-        // the keyboard leaves half a screen, and not all of this fits there.
+        // the keyboard leaves half a screen, and with large text not all of this fits there.
         ViewThatFits(in: .vertical) {
-            content(showsMark: true)
-            content(showsMark: false)
-            Text(greeting)
-                .font(.title2.bold())
+            VStack(spacing: 20) {
+                EchoMark()
+                words
+            }
+            words
         }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 32)
     }
 
-    private func content(showsMark: Bool) -> some View {
+    private var words: some View {
         VStack(spacing: 8) {
-            if showsMark {
-                EchoMark()
-                    .padding(.bottom, 12)
-            }
+            Text(connection.problem == nil ? greeting : "Wish you were here")
+                .font(.title2.bold())
             if let problem = connection.problem {
-                Text("Wish you were here")
-                    .font(.title2.bold())
                 Text(problem)
                     .foregroundStyle(.secondary)
                 Button("Try again") {
@@ -42,51 +37,46 @@ struct Greeting: View {
                         await connection.refresh()
                     }
                 }
+                .buttonStyle(.glass)
                 .padding(.top, 8)
-            } else {
-                Text(greeting)
-                    .font(.title2.bold())
-                Text("\(connection.model) on \(connection.computer)")
-                    .foregroundStyle(.secondary)
-                starts
-                    .padding(.vertical, 16)
-                Text("Models make things up sometimes, so check what matters.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
             }
         }
-        .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 32)
     }
+}
 
-    // only offers what works with this model and this setup.
-    private var starts: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            start("Ask about a file", "doc.text") {
-                attach(.files)
-            }
-            if connection.current?.seesPictures == true {
-                start("Ask about a picture", "photo") {
-                    attach(Camera.isAvailable ? .camera : .photos)
+// ways to start a chat, right above the message field. only what works with this model and this
+// setup is there.
+struct Starts: View {
+    let attach: (AttachmentSource) -> Void
+    let write: () -> Void
+
+    @Environment(Connection.self) private var connection
+    @AppStorage("searches") private var searches = false
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                Button("Read a file", systemImage: "doc.text") {
+                    attach(.files)
+                }
+                if connection.current?.seesPictures == true {
+                    Button("Look at a picture", systemImage: "photo") {
+                        attach(Camera.isAvailable ? .camera : .photos)
+                    }
+                }
+                if connection.search != nil {
+                    Button("Search the web", systemImage: "magnifyingglass") {
+                        searches = true
+                        write()
+                    }
                 }
             }
-            if connection.search != nil {
-                start("Look something up", "magnifyingglass") {
-                    searches = true
-                    write()
-                }
-            }
+            .buttonStyle(.glass)
+            .font(.subheadline)
         }
-    }
-
-    private func start(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View
-    {
-        Button(action: action) {
-            Label(title, systemImage: symbol)
-                .labelReservedIconWidth(28)
-                .frame(minHeight: 44)
-                .contentShape(.rect)
-        }
+        .contentMargins(.horizontal, 16)
+        .scrollIndicators(.hidden)
+        .scrollClipDisabled()
     }
 }

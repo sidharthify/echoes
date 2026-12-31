@@ -13,6 +13,7 @@ struct AttachButton: View {
     @Binding var attachments: [Attachment]
     // set to open one of the pickers, by this menu or from anywhere else.
     @Binding var source: AttachmentSource?
+    let size: CGFloat
 
     @State private var photos: [PhotosPickerItem] = []
     @State private var isLoading = false
@@ -33,16 +34,19 @@ struct AttachButton: View {
                 source = .files
             }
         } label: {
-            if isLoading {
-                ProgressView()
-            } else {
-                Label("Attach", systemImage: "plus")
-                    .labelStyle(.iconOnly)
+            Group {
+                if isLoading {
+                    ProgressView()
+                } else {
+                    Label("Attach", systemImage: "plus")
+                        .labelStyle(.iconOnly)
+                }
             }
+            .frame(width: size, height: size)
+            .contentShape(.circle)
         }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .controlSize(.large)
+        .tint(.primary)
+        .glassEffect(.regular.interactive(), in: .circle)
         .disabled(isLoading)
         .fullScreenCover(isPresented: $source.equals(.camera)) {
             Camera { jpeg in

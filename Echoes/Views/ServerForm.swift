@@ -19,8 +19,11 @@ struct ServerForm: View {
                     VStack(spacing: 8) {
                         EchoMark()
                         Text("Chat with the models on your own computer.")
-                            .multilineTextAlignment(.center)
+                        Text("They make things up sometimes, so check what matters.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                     }
+                    .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                 }
                 .listRowBackground(Color.clear)

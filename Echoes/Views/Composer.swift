@@ -15,6 +15,8 @@ struct Composer: View {
 
     // a new field for every message. one that's emptied while it loses focus keeps its old height.
     @State private var sent = 0
+    // the buttons and an empty field are the same height at any text size.
+    @ScaledMetric private var height: CGFloat = 46
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -38,7 +40,7 @@ struct Composer: View {
             .padding(.horizontal, 16)
 
             HStack(alignment: .bottom, spacing: 8) {
-                AttachButton(attachments: $draft.attachments, source: $source)
+                AttachButton(attachments: $draft.attachments, source: $source, size: height)
 
                 VStack(alignment: .leading, spacing: 8) {
                     if !draft.attachments.isEmpty {
@@ -60,17 +62,15 @@ struct Composer: View {
                         .padding(.horizontal, 4)
                 }
                 .padding(.horizontal, 12)
-                .padding(.vertical, 13)
+                .padding(.vertical, 10)
+                .frame(minHeight: height)
                 // plain glass lets a dense reply shine through and mix with what's being typed.
                 .glassEffect(
                     .regular.tint(Color(.systemBackground).opacity(0.7)).interactive(),
-                    in: .rect(cornerRadius: 24))
+                    in: .rect(cornerRadius: height / 2))
 
                 if isReplying || !draft.isEmpty {
-                    Button(
-                        isReplying ? "Stop" : "Send",
-                        systemImage: isReplying ? "stop.fill" : "arrow.up"
-                    ) {
+                    Button {
                         if isReplying {
                             stop()
                         } else {
@@ -79,13 +79,19 @@ struct Composer: View {
                         }
                         // leaves the whole screen for reading the reply.
                         focus.wrappedValue = false
+                    } label: {
+                        Label(
+                            isReplying ? "Stop" : "Send",
+                            systemImage: isReplying ? "stop.fill" : "arrow.up"
+                        )
+                        .labelStyle(.iconOnly)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.white)
+                        .contentTransition(.symbolEffect(.replace))
+                        .frame(width: height, height: height)
+                        .contentShape(.circle)
                     }
-                    .labelStyle(.iconOnly)
-                    .fontWeight(.semibold)
-                    .contentTransition(.symbolEffect(.replace))
-                    .buttonStyle(.glassProminent)
-                    .buttonBorderShape(.circle)
-                    .controlSize(.large)
+                    .glassEffect(.regular.tint(.accentColor).interactive(), in: .circle)
                     .keyboardShortcut(.return)
                     .transition(.scale(scale: 0.9).combined(with: .opacity))
                 }

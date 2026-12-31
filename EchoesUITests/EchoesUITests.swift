@@ -101,7 +101,7 @@ final class EchoesUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         sleep(1)
         app.navigationBars.buttons["New chat"].tap()
-        app.buttons["Look something up"].tap()
+        app.buttons["Search the web"].tap()
         sleep(1)
         shoot("21-look-something-up")
         app.textFields["Message"].typeText("How many lighthouses are there?")
