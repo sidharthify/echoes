@@ -66,31 +66,36 @@ final class EchoesUITests: XCTestCase {
         app.buttons["Attach"].tap()
         sleep(1)
         shoot("15-attach-menu")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+        sleep(1)
+
+        openTitleMenu()
+        shoot("16-models")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+        sleep(1)
+        searchTheWeb()
+        lookAtSidebar()
+
+        app.launch()
+        app.buttons["Attach"].tap()
         app.buttons["Files"].tap()
         pick("notes")
         XCTAssert(app.buttons["Remove notes.md"].waitForExistence(timeout: 10))
         ask("What's in this?")
         waitForReply()
-        shoot("16-file")
-
-        openTitleMenu()
-        shoot("17-models")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
-        sleep(1)
-        searchTheWeb()
-        lookAtSidebar()
+        shoot("28-file")
     }
 
     private func searchTheWeb() {
         openSettings()
-        shoot("18-settings")
+        shoot("17-settings")
         app.swipeUp()
         sleep(1)
-        shoot("19-settings-end")
+        shoot("18-settings-end")
         app.swipeDown()
         app.buttons.matching(NSPredicate(format: "label CONTAINS 'Web search'")).firstMatch.tap()
         sleep(1)
-        shoot("20-search-form")
+        shoot("19-search-form")
         let address = app.textFields["my-pc.example.ts.net:8888"]
         address.tap()
         address.typeText(
@@ -103,41 +108,41 @@ final class EchoesUITests: XCTestCase {
         app.navigationBars.buttons["New chat"].tap()
         app.buttons["Search the web"].tap()
         sleep(1)
-        shoot("21-look-something-up")
+        shoot("20-look-something-up")
         app.textFields["Message"].typeText("How many lighthouses are there?")
         app.buttons["Send"].tap()
         sleep(1)
         waitForReply()
-        shoot("22-searched")
+        shoot("21-searched")
     }
 
     private func lookAtSidebar() {
         app.swipeRight()
         sleep(1)
-        shoot("23-chats")
+        shoot("22-chats")
         let chat = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Write some code'"))
             .firstMatch
         chat.press(forDuration: 1)
         sleep(1)
-        shoot("24-chat-menu")
+        shoot("23-chat-menu")
         app.buttons["Pin"].tap()
         sleep(1)
-        shoot("25-pinned")
+        shoot("24-pinned")
         chat.press(forDuration: 1)
         app.buttons["Rename"].tap()
         sleep(1)
-        shoot("26-rename")
+        shoot("25-rename")
         app.buttons["Cancel"].tap()
         chat.press(forDuration: 1)
         app.buttons["Delete"].tap()
         sleep(1)
-        shoot("27-delete")
+        shoot("26-delete")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
         sleep(1)
         app.searchFields.firstMatch.tap()
         app.searchFields.firstMatch.typeText("math")
         sleep(1)
-        shoot("28-search")
+        shoot("27-search")
     }
 
     // a fast model that thinks for long used to send the layout into a loop.
@@ -340,9 +345,8 @@ final class EchoesUITests: XCTestCase {
     }
 
     private func pick(_ name: String) {
-        sleep(3)
-        shoot("picker-\(name)")
-        if !text(name).exists {
+        if !text(name).waitForExistence(timeout: 20) {
+            shoot("picker-\(name)")
             app.buttons["Browse"].firstMatch.tap()
             app.cells.containing(NSPredicate(format: "label CONTAINS 'On My iPhone'")).firstMatch
                 .tap()

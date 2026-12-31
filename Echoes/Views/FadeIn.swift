@@ -40,11 +40,12 @@ private struct Arriving: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .textRenderer(FadeIn(shown: shown))
+            // only the fade. a text that animates its height too is cut off with dots until it's done.
+            .animation(.linear(duration: 0.3)) {
+                $0.textRenderer(FadeIn(shown: shown))
+            }
             .onChange(of: count, initial: true) {
-                withAnimation(.linear(duration: 0.3)) {
-                    shown = Double(count) + FadeIn.edge
-                }
+                shown = Double(count) + FadeIn.edge
             }
     }
 }

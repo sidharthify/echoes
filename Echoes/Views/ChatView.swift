@@ -162,20 +162,23 @@ struct ChatView: View {
     }
 
     @ViewBuilder private func row(for message: Message, reply: Reply?) -> some View {
+        let versions = reply == nil ? store[id]?.versions(of: message.id) ?? [] : []
+        let picker =
+            versions.count > 1
+            ? VersionPicker(versions: versions, current: message.id, show: show) : nil
         if message.role == .user {
-            UserMessage(message: message, edit: edit)
+            VStack(alignment: .trailing, spacing: 0) {
+                UserMessage(message: message, edit: edit)
+                picker
+                    .padding(.trailing, -12)
+            }
         } else {
             ReplyView(
                 saved: message,
                 live: message.id == reply?.placeholder.id ? reply : nil,
+                versions: picker,
                 retry: reply == nil ? { model in retry(message, with: model) } : nil
             )
-        }
-        if reply == nil, let versions = store[id]?.versions(of: message.id), versions.count > 1 {
-            VersionPicker(versions: versions, current: message.id, show: show)
-                .frame(
-                    maxWidth: .infinity,
-                    alignment: message.role == .user ? .trailing : .leading)
         }
     }
 

@@ -89,6 +89,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         is_long = question == "Go."
         self.write("reasoning_content", "They want an answer, so I'll go step by step. " * (60 if is_long else 4))
+        # long enough for a test to see it think.
+        time.sleep(2)
         reply = next((reply for key, reply in REPLIES.items() if key in question), SHORT)
         self.write("content", reply)
         self.send({"choices": [{"delta": {}}], "timings": {"predicted_per_second": 63.4, "prompt_n": 900, "predicted_n": 340}})

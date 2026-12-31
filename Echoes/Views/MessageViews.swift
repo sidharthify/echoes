@@ -77,6 +77,7 @@ struct ReplyView: View {
     // only there while the reply is coming in. reading it here and not in the chat means a new
     // word redraws this view and nothing else.
     let live: Reply?
+    let versions: VersionPicker?
     // takes another model to try, if any. nil while a reply is coming in.
     let retry: ((Model.ID?) -> Void)?
 
@@ -107,7 +108,7 @@ struct ReplyView: View {
                     .foregroundStyle(.red)
             }
             if phase == nil {
-                ReplyActions(message: message, retry: retry)
+                ReplyActions(message: message, versions: versions, retry: retry)
                     .transition(.opacity)
             }
         }
@@ -228,6 +229,7 @@ private struct Thinking: View {
 
 private struct ReplyActions: View {
     let message: Message
+    let versions: VersionPicker?
     let retry: ((Model.ID?) -> Void)?
 
     @Environment(Connection.self) private var connection
@@ -267,6 +269,7 @@ private struct ReplyActions: View {
             .frame(width: 44, height: 44)
             .contentShape(.rect)
 
+            versions
             Spacer()
             ViewThatFits {
                 Text(credit.joined(separator: ", "))

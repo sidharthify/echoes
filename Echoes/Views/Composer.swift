@@ -15,10 +15,12 @@ struct Composer: View {
 
     // a new field for every message. one that's emptied while it loses focus keeps its old height.
     @State private var sent = 0
-    // the buttons and an empty field are the same height at any text size.
-    @ScaledMetric private var height: CGFloat = 46
+    @ScaledMetric private var scaled: CGFloat = 46
 
     var body: some View {
+        // the buttons and an empty field are the same height. with large text they stop growing
+        // before they squeeze the message into a narrow column.
+        let height = min(scaled, 60)
         VStack(alignment: .leading, spacing: 8) {
             Group {
                 if editing != nil {
@@ -64,6 +66,11 @@ struct Composer: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 10)
                 .frame(minHeight: height)
+                // the tint hides the edge of the glass on a white chat.
+                .overlay {
+                    RoundedRectangle(cornerRadius: height / 2)
+                        .strokeBorder(.separator, lineWidth: 0.5)
+                }
                 // plain glass lets a dense reply shine through and mix with what's being typed.
                 .glassEffect(
                     .regular.tint(Color(.systemBackground).opacity(0.7)).interactive(),
