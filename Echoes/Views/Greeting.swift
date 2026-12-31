@@ -21,6 +21,8 @@ struct Greeting: View {
         ViewThatFits(in: .vertical) {
             content(showsMark: true)
             content(showsMark: false)
+            Text(greeting)
+                .font(.title2.bold())
         }
     }
 
@@ -54,12 +56,13 @@ struct Greeting: View {
             }
         }
         .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 32)
     }
 
     // only offers what works with this model and this setup.
     private var starts: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 0) {
             start("Ask about a file", "doc.text") {
                 attach(.files)
             }
@@ -81,6 +84,7 @@ struct Greeting: View {
     {
         Button(action: action) {
             Label(title, systemImage: symbol)
+                .labelReservedIconWidth(28)
                 .frame(minHeight: 44)
                 .contentShape(.rect)
         }

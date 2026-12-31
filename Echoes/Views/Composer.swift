@@ -61,7 +61,10 @@ struct Composer: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 13)
-                .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
+                // plain glass lets a dense reply shine through and mix with what's being typed.
+                .glassEffect(
+                    .regular.tint(Color(.systemBackground).opacity(0.7)).interactive(),
+                    in: .rect(cornerRadius: 24))
 
                 if isReplying || !draft.isEmpty {
                     Button(

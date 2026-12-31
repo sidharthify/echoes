@@ -66,7 +66,7 @@ struct ChatView: View {
             }
         )
         .overlay {
-            if messages.isEmpty {
+            if messages.isEmpty, draft.isEmpty {
                 Greeting {
                     source = $0
                 } write: {
@@ -88,11 +88,16 @@ struct ChatView: View {
             guard old.room != new.room else {
                 return
             }
-            // the keyboard moves the edges, so what was at one of them has to be put back there.
+            // the keyboard would cover the end of the chat otherwise.
+            if held == nil, old.isAtEnd {
+                position.scrollTo(edge: .bottom)
+            }
+        }
+        // the keyboard closes while a question is on its way up. it can only get all the way there
+        // once the room below it has grown too, which it has by the time this runs.
+        .onChange(of: room) {
             if let held {
                 position.scrollTo(id: held, anchor: .top)
-            } else if old.isAtEnd {
-                position.scrollTo(edge: .bottom)
             }
         }
         .onScrollPhaseChange { _, phase in
@@ -102,10 +107,7 @@ struct ChatView: View {
         }
         // the reply isn't followed while it's written, so it can be read from the start.
         .onChange(of: exchanges.last?.id) { _, newest in
-            held = newest
-            withAnimation(.snappy) {
-                position.scrollTo(id: newest, anchor: .top)
-            }
+            hold(newest)
         }
         // floats over the chat instead of sitting in the bar. there it would resize the chat, which
         // decides whether this button shows, and the two would keep setting each other off.
@@ -126,8 +128,8 @@ struct ChatView: View {
             }
         }
         .animation(.easeOut(duration: 0.15), value: isAtEnd)
-        // the soft one lets a dense reply show through the message field.
-        .scrollEdgeEffectStyle(.hard, for: .bottom)
+        // the hard one puts a band with a line on it behind the message field.
+        .scrollEdgeEffectStyle(.soft, for: .all)
         .safeAreaBar(edge: .bottom) {
             Composer(
                 draft: $draft,
@@ -158,7 +160,7 @@ struct ChatView: View {
             ReplyView(
                 saved: message,
                 live: message.id == reply?.placeholder.id ? reply : nil,
-                retry: reply == nil ? { replies.retry(message, in: id, with: $0) } : nil
+                retry: reply == nil ? { model in retry(message, with: model) } : nil
             )
         }
         if reply == nil, let versions = store[id]?.versions(of: message.id), versions.count > 1 {
@@ -166,6 +168,18 @@ struct ChatView: View {
                 .frame(
                     maxWidth: .infinity,
                     alignment: message.role == .user ? .trailing : .leading)
+        }
+    }
+
+    private func retry(_ message: Message, with model: Model.ID?) {
+        replies.retry(message, in: id, with: model)
+        hold(store[id]?.messages.exchanges.last?.id)
+    }
+
+    private func hold(_ question: Message.ID?) {
+        held = question
+        withAnimation(.snappy(duration: 0.3)) {
+            position.scrollTo(id: question, anchor: .top)
         }
     }
 

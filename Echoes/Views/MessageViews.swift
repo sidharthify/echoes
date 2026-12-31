@@ -152,7 +152,8 @@ private struct QuietDisclosure: DisclosureGroupStyle {
                 .frame(minHeight: 32)
                 .contentShape(.rect)
             }
-            .buttonStyle(.borderless)
+            // the other styles mix in the accent color, which is hard to read this faint.
+            .buttonStyle(.plain)
             if configuration.isExpanded {
                 configuration.content
                     .transition(.opacity)
@@ -184,33 +185,36 @@ private struct Thinking: View {
     let message: Message
     let isLive: Bool
 
+    @State private var isExpanded = false
+
     var body: some View {
-        DisclosureGroup {
-            Text(message.thinking.trimmingCharacters(in: .whitespacesAndNewlines))
-                .foregroundStyle(.secondary)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 8)
-        } label: {
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 2) {
+            DisclosureGroup(isExpanded: $isExpanded) {
+                Text(message.thinking.trimmingCharacters(in: .whitespacesAndNewlines))
+                    .lineSpacing(3)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 4)
+            } label: {
                 if isLive {
                     EchoPulse()
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                    if isLive {
-                        // cut off at the front, so the newest words are the ones that show.
-                        Text(message.thinking.suffix(160).replacing("\n", with: " "))
-                            .font(.footnote)
-                            .foregroundStyle(.tertiary)
-                            .lineLimit(1)
-                            .truncationMode(.head)
-                    }
-                }
+                Text(title)
+            }
+            .font(.subheadline)
+            .disclosureGroupStyle(QuietDisclosure())
+
+            if isLive, !isExpanded {
+                // cut off at the front, so the newest words are the ones that show.
+                Text(message.thinking.suffix(160).replacing("\n", with: " "))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.head)
+                    .accessibilityHidden(true)
             }
         }
-        .font(.subheadline)
-        .disclosureGroupStyle(QuietDisclosure())
     }
 
     private var title: String {
@@ -264,11 +268,14 @@ private struct ReplyActions: View {
             .contentShape(.rect)
 
             Spacer()
-            Text(credit)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.middle)
+            ViewThatFits {
+                Text(credit.joined(separator: ", "))
+                Text(credit.first ?? "")
+                Text(verbatim: "")
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
         }
         .labelStyle(.iconOnly)
         .font(.subheadline)
@@ -281,11 +288,11 @@ private struct ReplyActions: View {
     }
 
     // chats can mix models, so every reply says who wrote it.
-    private var credit: String {
+    private var credit: [String] {
         let speed = message.speed.map {
             "\($0.formatted(.number.precision(.fractionLength(0)))) tokens/s"
         }
-        return [message.model, speed].compactMap(\.self).joined(separator: ", ")
+        return [message.model, speed].compactMap(\.self)
     }
 
     private var details: String {
@@ -294,8 +301,8 @@ private struct ReplyActions: View {
         }
         guard let context = connection.current?.meta?.context, message.model == connection.model
         else {
-            return "\(used.formatted()) tokens in use"
+            return "\(used.formatted()) tokens"
         }
-        return "\(used.formatted()) of \(context.formatted()) tokens in use"
+        return "\(used.formatted()) of \(context.formatted()) tokens"
     }
 }
