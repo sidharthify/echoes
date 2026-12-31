@@ -44,7 +44,7 @@ struct Drawer<Sidebar: View, Content: View>: View {
                 SidewaysPan(isOpen: isOpen) { distance in
                     drag = distance
                 } ended: { velocity in
-                    withAnimation(.snappy) {
+                    withAnimation(.snappy(duration: 0.3)) {
                         isOpen = offset + velocity * 0.2 > width / 2
                         drag = 0
                     }
@@ -58,7 +58,7 @@ struct Drawer<Sidebar: View, Content: View>: View {
             }
         }
         .background(Color(.secondarySystemBackground))
-        .animation(.snappy, value: isOpen)
+        .animation(.snappy(duration: 0.3), value: isOpen)
     }
 }
 

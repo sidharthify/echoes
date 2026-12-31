@@ -2,6 +2,12 @@
 
 import SwiftUI
 
+// how much of the chat fits on the screen, and whether that's the end of it.
+private struct Viewport: Equatable {
+    let room: CGFloat
+    let isAtEnd: Bool
+}
+
 struct ChatView: View {
     let id: Chat.ID
     let opensKeyboard: Bool
@@ -42,6 +48,7 @@ struct ChatView: View {
                             }
                         }
                     }
+                    .transition(.offset(y: 24).combined(with: .opacity))
                     // the last question can go to the top because this leaves room for the reply.
                     .frame(
                         maxWidth: .infinity,
@@ -53,6 +60,11 @@ struct ChatView: View {
             .padding(.horizontal)
             .padding(.vertical, Self.spacing / 2)
         }
+        .simultaneousGesture(
+            TapGesture().onEnded {
+                isWriting = false
+            }
+        )
         .overlay {
             if messages.isEmpty {
                 Greeting {
@@ -65,25 +77,28 @@ struct ChatView: View {
         .defaultScrollAnchor(.bottom, for: .initialOffset)
         .scrollPosition($position)
         .scrollDismissesKeyboard(.interactively)
-        .onScrollGeometryChange(for: CGFloat.self) { geometry in
-            geometry.containerSize.height - geometry.contentInsets.top
-                - geometry.contentInsets.bottom - Self.spacing
-        } action: { _, room in
-            self.room = max(0, room)
-            // the keyboard closes while the chat scrolls, and that moves where the top is.
+        .onScrollGeometryChange(for: Viewport.self) { geometry in
+            Viewport(
+                room: geometry.containerSize.height - geometry.contentInsets.top
+                    - geometry.contentInsets.bottom - Self.spacing,
+                isAtEnd: geometry.visibleRect.maxY >= geometry.contentSize.height - 40)
+        } action: { old, new in
+            room = max(0, new.room)
+            isAtEnd = new.isAtEnd
+            guard old.room != new.room else {
+                return
+            }
+            // the keyboard moves the edges, so what was at one of them has to be put back there.
             if let held {
                 position.scrollTo(id: held, anchor: .top)
+            } else if old.isAtEnd {
+                position.scrollTo(edge: .bottom)
             }
         }
         .onScrollPhaseChange { _, phase in
             if phase == .interacting {
                 held = nil
             }
-        }
-        .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.visibleRect.maxY >= geometry.contentSize.height - 40
-        } action: { _, isAtEnd in
-            self.isAtEnd = isAtEnd
         }
         // the reply isn't followed while it's written, so it can be read from the start.
         .onChange(of: exchanges.last?.id) { _, newest in
@@ -185,7 +200,9 @@ struct ChatView: View {
         guard !draft.isEmpty else {
             return
         }
-        replies.send(draft, in: id, replacing: editing?.id)
+        withAnimation(.snappy(duration: 0.3)) {
+            replies.send(draft, in: id, replacing: editing?.id)
+        }
         draft = Draft()
         editing = nil
     }

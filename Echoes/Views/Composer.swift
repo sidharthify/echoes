@@ -63,29 +63,32 @@ struct Composer: View {
                 .padding(.vertical, 13)
                 .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
 
-                Button(
-                    isReplying ? "Stop" : "Send",
-                    systemImage: isReplying ? "stop.fill" : "arrow.up"
-                ) {
-                    if isReplying {
-                        stop()
-                    } else {
-                        send()
-                        sent += 1
+                if isReplying || !draft.isEmpty {
+                    Button(
+                        isReplying ? "Stop" : "Send",
+                        systemImage: isReplying ? "stop.fill" : "arrow.up"
+                    ) {
+                        if isReplying {
+                            stop()
+                        } else {
+                            send()
+                            sent += 1
+                        }
+                        // leaves the whole screen for reading the reply.
+                        focus.wrappedValue = false
                     }
-                    // leaves the whole screen for reading the reply.
-                    focus.wrappedValue = false
+                    .labelStyle(.iconOnly)
+                    .fontWeight(.semibold)
+                    .contentTransition(.symbolEffect(.replace))
+                    .buttonStyle(.glassProminent)
+                    .buttonBorderShape(.circle)
+                    .controlSize(.large)
+                    .keyboardShortcut(.return)
+                    .transition(.scale(scale: 0.9).combined(with: .opacity))
                 }
-                .labelStyle(.iconOnly)
-                .fontWeight(.semibold)
-                .contentTransition(.symbolEffect(.replace))
-                .buttonStyle(.glassProminent)
-                .buttonBorderShape(.circle)
-                .controlSize(.large)
-                .keyboardShortcut(.return)
-                .disabled(!isReplying && draft.isEmpty)
-                .sensoryFeedback(.impact, trigger: isReplying)
             }
+            .animation(.snappy(duration: 0.2), value: isReplying || !draft.isEmpty)
+            .sensoryFeedback(.impact, trigger: isReplying)
         }
         .padding(.horizontal)
         .padding(.bottom, 8)

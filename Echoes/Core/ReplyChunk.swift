@@ -8,6 +8,7 @@ struct ReplyChunk: Equatable {
     var thinking = ""
     var toolCalls: [ToolCall.Piece] = []
     var promptProgress: Double?
+    var promptSize: Int?
     var speed: Double?
     var tokens: Int?
     var ranOutOfContext = false
@@ -17,6 +18,7 @@ struct ReplyChunk: Equatable {
         thinking += next.thinking
         toolCalls += next.toolCalls
         promptProgress = next.promptProgress ?? promptProgress
+        promptSize = next.promptSize ?? promptSize
         speed = next.speed ?? speed
         tokens = next.tokens ?? tokens
         ranOutOfContext = ranOutOfContext || next.ranOutOfContext
@@ -72,6 +74,7 @@ extension ReplyChunk {
         thinking = choice?.delta.reasoningContent ?? ""
         toolCalls = choice?.delta.toolCalls ?? []
         promptProgress = payload.promptProgress.map { $0.processed / $0.total }
+        promptSize = payload.promptProgress.map { Int($0.total) }
         speed = payload.timings?.predictedPerSecond
         tokens = payload.timings.map { timings in
             [timings.cacheN, timings.promptN, timings.predictedN].compactMap(\.self).reduce(0, +)

@@ -17,9 +17,19 @@ struct Greeting: View {
     ]
 
     var body: some View {
+        // the keyboard leaves half a screen, and not all of this fits there.
+        ViewThatFits(in: .vertical) {
+            content(showsMark: true)
+            content(showsMark: false)
+        }
+    }
+
+    private func content(showsMark: Bool) -> some View {
         VStack(spacing: 8) {
-            EchoMark()
-                .padding(.bottom, 12)
+            if showsMark {
+                EchoMark()
+                    .padding(.bottom, 12)
+            }
             if let problem = connection.problem {
                 Text("Wish you were here")
                     .font(.title2.bold())

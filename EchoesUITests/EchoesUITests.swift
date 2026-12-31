@@ -12,6 +12,133 @@ final class EchoesUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    // photographs every screen. the workflow repeats it in dark mode and with large text.
+    func testTour() {
+        app.launch()
+        _ = addressField()
+        shoot("01-first-launch")
+        connect(to: "127.0.0.1:8098")
+        shoot("02-greeting")
+        app.textFields["Message"].tap()
+        sleep(1)
+        shoot("03-greeting-keyboard")
+        app.textFields["Message"].typeText(
+            "Write some code that reverses a string,\nthen explain\nhow it works.")
+        shoot("04-typing")
+        app.buttons["Send"].tap()
+        XCTAssert(text("Thinking").waitForExistence(timeout: 10))
+        shoot("05-thinking")
+        waitForReply()
+        shoot("06-code")
+        text("Thought for").tap()
+        sleep(1)
+        shoot("07-thoughts")
+        app.swipeUp()
+        app.swipeUp()
+        shoot("08-end-of-reply")
+        app.buttons["More"].firstMatch.tap()
+        sleep(1)
+        shoot("09-more")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+        sleep(1)
+        app.textFields["Message"].tap()
+        sleep(1)
+        shoot("10-keyboard-at-the-end")
+
+        ask("Now some math.")
+        waitForReply()
+        shoot("11-math")
+        app.buttons["Try again"].firstMatch.tap()
+        sleep(1)
+        waitForReply()
+        shoot("12-versions")
+
+        text("Now some math.").press(forDuration: 1)
+        sleep(1)
+        shoot("13-message-menu")
+        app.buttons["Edit"].tap()
+        sleep(1)
+        shoot("14-editing")
+        app.buttons["Cancel"].tap()
+
+        app.navigationBars.buttons["New chat"].tap()
+        app.buttons["Attach"].tap()
+        sleep(1)
+        shoot("15-attach-menu")
+        app.buttons["Files"].tap()
+        pick("notes")
+        XCTAssert(app.buttons["Remove notes.md"].waitForExistence(timeout: 10))
+        ask("What's in this?")
+        waitForReply()
+        shoot("16-file")
+
+        openTitleMenu()
+        shoot("17-models")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+        sleep(1)
+        searchTheWeb()
+        lookAtSidebar()
+    }
+
+    private func searchTheWeb() {
+        openSettings()
+        shoot("18-settings")
+        app.swipeUp()
+        sleep(1)
+        shoot("19-settings-end")
+        app.swipeDown()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Web search'")).firstMatch.tap()
+        sleep(1)
+        shoot("20-search-form")
+        let address = app.textFields["my-pc.example.ts.net:8888"]
+        address.tap()
+        address.typeText(
+            String(repeating: XCUIKeyboardKey.delete.rawValue, count: 20) + "127.0.0.1:8098\n")
+        sleep(2)
+        app.buttons["Close"].firstMatch.tap()
+        sleep(1)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        sleep(1)
+        app.navigationBars.buttons["New chat"].tap()
+        app.buttons["Look something up"].tap()
+        sleep(1)
+        shoot("21-look-something-up")
+        app.textFields["Message"].typeText("How many lighthouses are there?")
+        app.buttons["Send"].tap()
+        sleep(1)
+        waitForReply()
+        shoot("22-searched")
+    }
+
+    private func lookAtSidebar() {
+        app.swipeRight()
+        sleep(1)
+        shoot("23-chats")
+        let chat = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Write some code'"))
+            .firstMatch
+        chat.press(forDuration: 1)
+        sleep(1)
+        shoot("24-chat-menu")
+        app.buttons["Pin"].tap()
+        sleep(1)
+        shoot("25-pinned")
+        chat.press(forDuration: 1)
+        app.buttons["Rename"].tap()
+        sleep(1)
+        shoot("26-rename")
+        app.buttons["Cancel"].tap()
+        chat.press(forDuration: 1)
+        app.buttons["Delete"].tap()
+        sleep(1)
+        shoot("27-delete")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
+        sleep(1)
+        app.searchFields.firstMatch.tap()
+        app.searchFields.firstMatch.typeText("math")
+        sleep(1)
+        shoot("28-search")
+    }
+
     // a fast model that thinks for long used to send the layout into a loop.
     func testFastModel() {
         app.launch()
@@ -25,7 +152,6 @@ final class EchoesUITests: XCTestCase {
         }
         app.swipeDown()
         XCTAssert(app.buttons["Scroll to the end"].waitForExistence(timeout: 5))
-        shoot("fast-scrolled")
     }
 
     func testFirstDay() {
@@ -158,10 +284,15 @@ final class EchoesUITests: XCTestCase {
         shoot("versions")
     }
 
-    private func showModels() {
-        app.navigationBars.buttons.matching(NSPredicate(format: "label CONTAINS 'lfm'")).firstMatch
-            .tap()
+    // the title is a button named after the model.
+    private func openTitleMenu() {
+        app.navigationBars.buttons.matching(NSPredicate(format: "label CONTAINS 'b'"))
+            .matching(NSPredicate(format: "label MATCHES '.*[0-9]b.*'")).firstMatch.tap()
         XCTAssert(app.buttons["Think before answering"].waitForExistence(timeout: 5))
+    }
+
+    private func showModels() {
+        openTitleMenu()
         shoot("models")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).tap()
     }
@@ -189,7 +320,7 @@ final class EchoesUITests: XCTestCase {
         app.buttons["Delete"].tap()
         app.buttons["Delete chat"].tap()
         XCTAssert(row.waitForNonExistence(timeout: 5))
-        XCTAssert(app.buttons["Send"].waitForExistence(timeout: 5))
+        XCTAssert(app.textFields["Message"].waitForExistence(timeout: 5))
     }
 
     private func openSettings() {

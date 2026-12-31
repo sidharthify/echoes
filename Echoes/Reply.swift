@@ -12,7 +12,8 @@ final class Reply {
         case sending
         case queued
         case loading
-        case reading(Double)
+        // without a number if it's too short for one to mean anything.
+        case reading(Double?)
         case lookingUp(Step)
         case thinking
         case writing
@@ -136,7 +137,7 @@ final class Reply {
             thinkingSince = thinkingSince ?? .now
             phase = .thinking
         } else if let progress = chunk.promptProgress {
-            phase = .reading(progress)
+            phase = .reading(chunk.promptSize ?? 0 > 1000 ? progress : nil)
         }
         background.update(
             words: (message.thinking.utf8.count + message.text.utf8.count) / 6,

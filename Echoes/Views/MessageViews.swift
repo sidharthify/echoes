@@ -15,13 +15,18 @@ struct UserMessage: View {
                         .scaledToFit()
                         .frame(maxWidth: 220, maxHeight: 220)
                         .clipShape(.rect(cornerRadius: 20))
+                        // keeps a white picture from melting into a white chat.
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 20)
+                                .strokeBorder(.primary.opacity(0.1))
+                        }
                         .accessibilityLabel(attachment.name)
                 } else {
                     AttachmentChip(attachment: attachment)
                 }
             }
             if !message.text.isEmpty {
-                Text(message.text)
+                LongText(text: message.text)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
                     .background(.fill.secondary, in: .rect(cornerRadius: 20))
@@ -41,6 +46,32 @@ struct UserMessage: View {
     }
 }
 
+// a pasted log shouldn't take ten screens to scroll past.
+private struct LongText: View {
+    let text: String
+
+    @State private var showsAll = false
+
+    private var isLong: Bool {
+        text.count > 800 || text.count(where: \.isNewline) > 14
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(text)
+                .lineLimit(isLong && !showsAll ? 12 : nil)
+            if isLong {
+                Button(showsAll ? "Show less" : "Show all") {
+                    withAnimation(.snappy(duration: 0.25)) {
+                        showsAll.toggle()
+                    }
+                }
+                .font(.subheadline)
+            }
+        }
+    }
+}
+
 struct ReplyView: View {
     let saved: Message
     // only there while the reply is coming in. reading it here and not in the chat means a new
@@ -52,7 +83,7 @@ struct ReplyView: View {
     var body: some View {
         let message = live?.message ?? saved
         let phase = live?.phase
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             if !message.thinking.isEmpty {
                 Thinking(message: message, isLive: phase == .thinking)
             }
@@ -64,8 +95,10 @@ struct ReplyView: View {
                     EchoPulse()
                     Text(wait)
                         .foregroundStyle(.secondary)
+                        .monospacedDigit()
                 }
                 .font(.subheadline)
+                .transition(.opacity)
             }
             MarkdownText(text: message.text, isGrowing: phase == .writing)
             if let problem = message.problem {
@@ -75,8 +108,11 @@ struct ReplyView: View {
             }
             if phase == nil {
                 ReplyActions(message: message, retry: retry)
+                    .transition(.opacity)
             }
         }
+        .animation(.easeOut(duration: 0.2), value: phase?.wait)
+        .animation(.easeOut(duration: 0.2), value: phase == nil)
     }
 }
 
@@ -88,10 +124,39 @@ extension Reply.Phase {
         case .queued: "Waiting for another reply to finish"
         case .loading: "Loading the model"
         case .reading(let progress):
-            "Reading, \(progress.formatted(.percent.precision(.fractionLength(0))))"
+            progress.map { "Reading, \($0.formatted(.percent.precision(.fractionLength(0))))" }
+                ?? "Reading"
         case .lookingUp(.search): "Searching the web"
         case .lookingUp(.page): "Reading the page"
         case .thinking, .writing: nil
+        }
+    }
+}
+
+// the standard one puts a loud arrow at the far edge, away from the words it belongs to.
+private struct QuietDisclosure: DisclosureGroupStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.snappy(duration: 0.25)) {
+                    configuration.isExpanded.toggle()
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    configuration.label
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.weight(.semibold))
+                        .rotationEffect(.degrees(configuration.isExpanded ? 90 : 0))
+                }
+                .foregroundStyle(.secondary)
+                .frame(minHeight: 32)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.borderless)
+            if configuration.isExpanded {
+                configuration.content
+                    .transition(.opacity)
+            }
         }
     }
 }
@@ -145,7 +210,7 @@ private struct Thinking: View {
             }
         }
         .font(.subheadline)
-        .tint(.secondary)
+        .disclosureGroupStyle(QuietDisclosure())
     }
 
     private var title: String {
