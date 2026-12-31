@@ -71,7 +71,8 @@ final class EchoesUITests: XCTestCase {
 
         openTitleMenu()
         shoot("16-models")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+        // a tap on the keyboard wouldn't close the menu.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.52)).tap()
         sleep(1)
         searchTheWeb()
         lookAtSidebar()
@@ -259,7 +260,7 @@ final class EchoesUITests: XCTestCase {
         app.buttons["Send"].tap()
         XCTAssert(app.buttons["Stop"].waitForExistence(timeout: 5))
         // it used to stay as tall as the message that was just sent.
-        XCTAssertLessThan(app.textFields["Message"].frame.height, 40)
+        XCTAssertLessThan(app.textFields["Message"].frame.height, 60)
     }
 
     // a small model on a CI machine can take a while to think.

@@ -14,6 +14,7 @@ struct VersionPicker: View {
             step("Previous version", "chevron.left", to: index - 1)
             Text("\(index + 1) of \(versions.count)")
                 .monospacedDigit()
+                .fixedSize()
             step("Next version", "chevron.right", to: index + 1)
         }
         .font(.footnote)

@@ -69,7 +69,7 @@ struct Composer: View {
                 // the tint hides the edge of the glass on a white chat.
                 .overlay {
                     RoundedRectangle(cornerRadius: height / 2)
-                        .strokeBorder(.separator, lineWidth: 0.5)
+                        .strokeBorder(.separator)
                 }
                 // plain glass lets a dense reply shine through and mix with what's being typed.
                 .glassEffect(
