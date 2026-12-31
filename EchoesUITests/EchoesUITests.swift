@@ -16,17 +16,16 @@ final class EchoesUITests: XCTestCase {
     func testFastModel() {
         app.launch()
         connect(to: "127.0.0.1:8098")
-        ask("Go.")
-        XCTAssert(text("Thinking").waitForExistence(timeout: 10))
-        sleep(3)
-        shoot("fast-thinking")
-        text("Thinking").tap()
-        sleep(2)
-        shoot("fast-thinking-open")
+        for round in 1...2 {
+            ask("Go.")
+            sleep(6)
+            shoot("fast-\(round)-writing")
+            waitForReply()
+            shoot("fast-\(round)-done")
+        }
         app.swipeDown()
-        waitForReply()
-        XCTAssertEqual(app.state, .runningForeground)
-        shoot("fast-done")
+        XCTAssert(app.buttons["Scroll to the end"].waitForExistence(timeout: 5))
+        shoot("fast-scrolled")
     }
 
     func testFirstDay() {
@@ -39,7 +38,7 @@ final class EchoesUITests: XCTestCase {
         waitForReply()
         shoot("reply")
 
-        app.buttons["New chat"].tap()
+        app.navigationBars.buttons["New chat"].tap()
         ask("Write a short C function that reverses a string in place, then list two edge cases.")
         sleep(2)
         shoot("waiting")
@@ -51,7 +50,7 @@ final class EchoesUITests: XCTestCase {
         goBackAndForth()
         showModels()
 
-        app.buttons["New chat"].tap()
+        app.navigationBars.buttons["New chat"].tap()
         askAboutFile()
         deleteChat("What is the password")
         backUp()

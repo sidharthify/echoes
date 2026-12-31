@@ -31,14 +31,9 @@ struct AddressForm<Extras: View>: View {
             } header: {
                 Text("Address")
             } footer: {
-                Text(explanation)
-            }
-
-            if let problem {
-                Section {
-                    Text(problem)
-                        .foregroundStyle(.red)
-                }
+                Text(problem ?? explanation)
+                    .foregroundStyle(
+                        problem == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.red))
             }
         }
         .navigationTitle(title)
