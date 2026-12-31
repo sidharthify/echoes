@@ -26,7 +26,12 @@ struct ChatView: View {
                     if message.role == .user {
                         UserMessage(message: message, edit: edit)
                     } else {
-                        ReplyView(message: message, chat: id, phase: isLive ? reply?.phase : nil)
+                        ReplyView(
+                            message: message,
+                            phase: isLive ? reply?.phase : nil,
+                            retry: message == messages.last
+                                ? { replies.retry(message, in: id) } : nil
+                        )
                     }
                 }
                 if reply == nil, let last = messages.last, last.role == .user {

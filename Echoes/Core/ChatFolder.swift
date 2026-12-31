@@ -27,6 +27,11 @@ struct ChatFolder: Sendable {
         }
     }
 
+    func contains(_ other: URL) -> Bool {
+        let own = url.resolvingSymlinksInPath().pathComponents
+        return other.resolvingSymlinksInPath().pathComponents.starts(with: own)
+    }
+
     private func file(for id: Chat.ID) -> URL {
         url.appending(path: "\(id.uuidString).json")
     }

@@ -33,14 +33,21 @@ struct Composer: View {
                     .lineLimit(1...8)
                     .focused($isFocused)
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 11)
-                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 22))
+                    .padding(.vertical, 13)
+                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
 
                 Button(
                     isReplying ? "Stop" : "Send",
-                    systemImage: isReplying ? "stop.fill" : "arrow.up",
-                    action: isReplying ? stop : send
-                )
+                    systemImage: isReplying ? "stop.fill" : "arrow.up"
+                ) {
+                    if isReplying {
+                        stop()
+                    } else {
+                        send()
+                    }
+                    // leaves the whole screen for reading the reply.
+                    isFocused = false
+                }
                 .labelStyle(.iconOnly)
                 .fontWeight(.semibold)
                 .contentTransition(.symbolEffect(.replace))

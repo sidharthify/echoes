@@ -89,7 +89,7 @@ private struct ChatRow: View {
                         ProgressView()
                     }
                 }
-                Text(chat.messages.last?.text ?? "")
+                Text(chat.preview)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }

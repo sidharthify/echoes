@@ -24,6 +24,13 @@ struct ChatFolderTests {
         #expect(try folder.read().isEmpty)
     }
 
+    @Test func knowsItsOwnFolders() {
+        #expect(folder.contains(folder.url))
+        #expect(folder.contains(folder.url.appending(path: "inside")))
+        #expect(!folder.contains(folder.url.deletingLastPathComponent()))
+        #expect(!folder.contains(folder.url.deletingLastPathComponent().appending(path: "other")))
+    }
+
     @Test func skipsWhatIsNotAChat() throws {
         let chat = Chat()
         try folder.write(chat)

@@ -30,7 +30,9 @@ jobs:
           udid=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name == "iPhone 17e")] | last | .udid')
           xcrun simctl boot "$udid"
           xcrun simctl status_bar "$udid" override --time 9:41 --batteryState charged --batteryLevel 100
-          echo "DEVICE=id=$udid" >> "$GITHUB_ENV"
+          files=$(xcrun simctl get_app_container "$udid" com.apple.DocumentsApp groups | awk '/FileProvider.LocalStorage/ {print $2}')
+          mkdir -p "$files/File Provider Storage/Chat backup"
+          echo "UDID=$udid" >> "$GITHUB_ENV"
 
       - name: Cache models
         id: models
@@ -47,7 +49,7 @@ jobs:
           curl -fsSL -o models/qwen3.5-0.8b.gguf https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf
 
       - name: Build
-        run: xcodebuild -project Echoes.xcodeproj -scheme Echoes -destination "$DEVICE" -derivedDataPath build -quiet build-for-testing
+        run: xcodebuild -project Echoes.xcodeproj -scheme Echoes -destination "id=$UDID" -derivedDataPath build -quiet build-for-testing
 
       - name: Start llama-server
         run: |
@@ -57,11 +59,22 @@ jobs:
           curl -sf --retry 120 --retry-delay 1 --retry-connrefused http://127.0.0.1:8099/v1/models
 
       - name: Take screenshots
-        run: xcodebuild -project Echoes.xcodeproj -scheme Echoes -destination "$DEVICE" -derivedDataPath build -resultBundlePath result.xcresult test-without-building
+        run: |
+          run() {
+            xcodebuild -project Echoes.xcodeproj -scheme Echoes -destination "id=$UDID" -derivedDataPath build -resultBundlePath "results/$1.xcresult" -only-testing "EchoesUITests/EchoesUITests/$1" test-without-building
+          }
+          run testFirstDay
+          xcrun simctl ui "$UDID" appearance dark
+          run testDarkMode
+          xcrun simctl uninstall "$UDID" com.sidharthify.Echoes
+          run testNewPhone
 
       - name: Export screenshots
         if: always()
-        run: xcrun xcresulttool export attachments --path result.xcresult --output-path shots
+        run: |
+          for result in results/*.xcresult; do
+            xcrun xcresulttool export attachments --path "$result" --output-path "shots/$(basename "$result" .xcresult)"
+          done
 
       - name: Upload screenshots
         if: always()

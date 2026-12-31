@@ -27,9 +27,10 @@ struct UserMessage: View {
 
 struct ReplyView: View {
     let message: Message
-    let chat: Chat.ID
     // nil once the reply is done.
     let phase: Reply.Phase?
+    // only the last reply has this, since trying an older one again would drop what came after it.
+    let retry: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -51,7 +52,7 @@ struct ReplyView: View {
                     .foregroundStyle(.red)
             }
             if phase == nil {
-                ReplyActions(message: message, chat: chat)
+                ReplyActions(message: message, retry: retry)
             }
         }
     }
@@ -105,9 +106,8 @@ private struct Thinking: View {
 
 private struct ReplyActions: View {
     let message: Message
-    let chat: Chat.ID
+    let retry: (() -> Void)?
 
-    @Environment(Replies.self) private var replies
     @State private var isSelecting = false
 
     var body: some View {
@@ -116,10 +116,10 @@ private struct ReplyActions: View {
                 CopyButton(text: message.text)
                     .frame(width: 44, height: 32)
             }
-            Button("Try again", systemImage: "arrow.clockwise") {
-                replies.retry(message, in: chat)
+            if let retry {
+                Button("Try again", systemImage: "arrow.clockwise", action: retry)
+                    .frame(width: 44, height: 32)
             }
-            .frame(width: 44, height: 32)
             if !message.text.isEmpty {
                 Menu("More", systemImage: "ellipsis") {
                     Section(details) {

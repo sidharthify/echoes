@@ -33,6 +33,17 @@ struct Chat: Codable, Hashable, Identifiable {
             ?? "New chat"
     }
 
+    // the last message without its markdown. only the start of it ever fits in the list.
+    var preview: String {
+        guard let last = messages.last, last.role == .assistant else {
+            return "No reply yet"
+        }
+        return last.problem
+            ?? MarkdownBlock.parse(String(last.text.prefix(300)))
+            .map { String($0.text.characters) }
+            .joined(separator: " ")
+    }
+
     var updated: Date {
         messages.last?.date ?? .distantPast
     }

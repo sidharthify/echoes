@@ -17,7 +17,11 @@ struct SettingsView: View {
                         LabeledContent("Server", value: connection.server?.url.host() ?? "")
                     }
                 } footer: {
-                    Text(connection.problem ?? "Connected, \(connection.models.count) models.")
+                    if let problem = connection.problem {
+                        Text(problem)
+                    } else {
+                        Text("Connected, with ^[\(connection.models.count) model](inflect: true).")
+                    }
                 }
 
                 Section {
@@ -93,7 +97,8 @@ private struct BackupSection: View {
                 do {
                     let restored = try await store.backUp(to: try picked.get())
                     result =
-                        restored == 0 ? "Your chats are backed up." : "Restored \(restored) chats."
+                        "Your chats are backed up."
+                        + (restored > 0 ? " Restored: \(restored)." : "")
                 } catch {
                     result = error.localizedDescription
                 }

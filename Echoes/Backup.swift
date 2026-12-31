@@ -2,6 +2,14 @@
 
 import Foundation
 
+enum BackupError: LocalizedError {
+    case insideApp
+
+    var errorDescription: String? {
+        "That folder belongs to Echoes, so it's deleted along with the app. Pick another one."
+    }
+}
+
 // a second copy of every chat in a folder the user picked.
 // it's an actor because iCloud Drive can take its time, and that can't hold up the app.
 actor Backup {

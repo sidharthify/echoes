@@ -39,6 +39,9 @@ final class ChatStore {
     // picking a folder that already has a backup in it is also how chats are restored.
     // returns how many came back.
     func backUp(to url: URL) async throws -> Int {
+        guard !folder.contains(url) else {
+            throw BackupError.insideApp
+        }
         let backup = Backup(folder: url)
         let restored = chats.missing(from: try await backup.read())
         try await backup.remember()

@@ -22,6 +22,15 @@ struct ChatTests {
         #expect(Chat().name == "New chat")
     }
 
+    @Test func previewIsTheLastReplyWithoutMarkdown() {
+        var chat = chat
+        #expect(chat.preview == "No reply yet")
+        chat.messages.append(Message(role: .assistant, text: "## Rivers\n\nThe **Indus**."))
+        #expect(chat.preview == "Rivers The Indus.")
+        chat.messages.append(Message(role: .assistant, problem: "The connection dropped."))
+        #expect(chat.preview == "The connection dropped.")
+    }
+
     @Test func searchCoversNamesAndMessages() {
         #expect(chat.contains("river"))
         #expect(chat.contains("ganga"))
