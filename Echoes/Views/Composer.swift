@@ -13,6 +13,9 @@ struct Composer: View {
     let send: () -> Void
     let stop: () -> Void
 
+    // a new field for every message. one that's emptied while it loses focus keeps its old height.
+    @State private var sent = 0
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Group {
@@ -53,6 +56,7 @@ struct Composer: View {
                     TextField("Message", text: $draft.text, axis: .vertical)
                         .lineLimit(1...8)
                         .focused(focus)
+                        .id(sent)
                         .padding(.horizontal, 4)
                 }
                 .padding(.horizontal, 12)
@@ -67,6 +71,7 @@ struct Composer: View {
                         stop()
                     } else {
                         send()
+                        sent += 1
                     }
                     // leaves the whole screen for reading the reply.
                     focus.wrappedValue = false

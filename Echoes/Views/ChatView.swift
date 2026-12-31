@@ -16,6 +16,8 @@ struct ChatView: View {
     @State private var position = ScrollPosition(idType: Message.ID?.self)
     @State private var room: CGFloat = 0
     @State private var isAtEnd = true
+    // the question that stays at the top until the user scrolls.
+    @State private var held: Message.ID?
 
     private static let spacing: CGFloat = 24
 
@@ -68,6 +70,15 @@ struct ChatView: View {
                 - geometry.contentInsets.bottom - Self.spacing
         } action: { _, room in
             self.room = max(0, room)
+            // the keyboard closes while the chat scrolls, and that moves where the top is.
+            if let held {
+                position.scrollTo(id: held, anchor: .top)
+            }
+        }
+        .onScrollPhaseChange { _, phase in
+            if phase == .interacting {
+                held = nil
+            }
         }
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.visibleRect.maxY >= geometry.contentSize.height - 40
@@ -76,6 +87,7 @@ struct ChatView: View {
         }
         // the reply isn't followed while it's written, so it can be read from the start.
         .onChange(of: exchanges.last?.id) { _, newest in
+            held = newest
             withAnimation(.snappy) {
                 position.scrollTo(id: newest, anchor: .top)
             }
@@ -85,6 +97,7 @@ struct ChatView: View {
         .overlay(alignment: .bottom) {
             if !isAtEnd {
                 Button("Scroll to the end", systemImage: "chevron.down") {
+                    held = nil
                     withAnimation(.snappy) {
                         position.scrollTo(edge: .bottom)
                     }

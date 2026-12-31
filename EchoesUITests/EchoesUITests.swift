@@ -29,6 +29,8 @@ final class EchoesUITests: XCTestCase {
     }
 
     func testFirstDay() {
+        // the small model can think for ten minutes on a CI machine.
+        app.launchArguments = ["-thinking", "NO"]
         app.launch()
         showProblemWithAddress()
         connect(to: "127.0.0.1:8099")
@@ -124,6 +126,8 @@ final class EchoesUITests: XCTestCase {
         field.typeText(question)
         app.buttons["Send"].tap()
         XCTAssert(app.buttons["Stop"].waitForExistence(timeout: 5))
+        // it used to stay as tall as the message that was just sent.
+        XCTAssertLessThan(app.textFields["Message"].frame.height, 40)
     }
 
     // a small model on a CI machine can take a while to think.
@@ -144,8 +148,8 @@ final class EchoesUITests: XCTestCase {
     private func goBackAndForth() {
         app.swipeUp(velocity: .fast)
         app.buttons["Try again"].firstMatch.tap()
-        XCTAssert(text("Thinking").waitForExistence(timeout: 60))
-        sleep(3)
+        XCTAssert(app.buttons["Stop"].waitForExistence(timeout: 5))
+        sleep(4)
         app.buttons["Stop"].tap()
         XCTAssert(text("2 of 2").waitForExistence(timeout: 10))
         app.buttons["Previous version"].tap()
