@@ -11,11 +11,12 @@ struct PromptTests {
         name: "sign.jpg", content: .picture(jpeg: Data([1, 2, 3]), text: "Mind the gap"))
 
     private func prompt(
-        _ messages: [Message], seesPictures: Bool = false, instructions: String = ""
+        _ messages: [Message], seesPictures: Bool = false, searches: Bool = false,
+        instructions: String = ""
     ) -> Prompt {
         Prompt(
             chat: Chat(messages: messages), model: "m", seesPictures: seesPictures,
-            instructions: instructions, thinking: true)
+            searches: searches, instructions: instructions, thinking: true)
     }
 
     @Test func neverRepeatsASide() {
@@ -30,6 +31,17 @@ struct PromptTests {
         #expect(turns.map(\.role) == ["system", "user", "assistant", "user"])
         #expect(turns.last?.text == "And the Indus?\n\nStill there?")
         #expect(prompt(messages).messages.first?.role == "user")
+    }
+
+    @Test func searchingAddsToolsAndTheDate() throws {
+        let messages = [Message(role: .user, text: "Any news?")]
+        #expect(prompt(messages).tools == nil)
+
+        let searching = prompt(messages, searches: true, instructions: "Be brief.")
+        #expect(searching.tools?.map(\.function.name) == ["search", "open_page"])
+        let system = try #require(searching.messages.first)
+        #expect(system.role == "system")
+        #expect(system.text.hasPrefix("Be brief.\n\nToday is"))
     }
 
     @Test func filesComeBeforeTheQuestion() {

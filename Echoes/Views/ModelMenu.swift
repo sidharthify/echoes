@@ -5,6 +5,7 @@ import SwiftUI
 struct ModelMenu: View {
     @Environment(Connection.self) private var connection
     @AppStorage("thinking") private var thinking = true
+    @AppStorage("searches") private var searches = false
 
     var body: some View {
         Section(connection.problem ?? "Models") {
@@ -16,6 +17,9 @@ struct ModelMenu: View {
             }
         }
         Toggle("Think before answering", isOn: $thinking)
+        if connection.search != nil {
+            Toggle("Search the web", isOn: $searches)
+        }
     }
 
     private func isPicked(_ model: Model) -> Binding<Bool> {

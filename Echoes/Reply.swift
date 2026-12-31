@@ -13,6 +13,7 @@ final class Reply {
         case queued
         case loading
         case reading(Double)
+        case lookingUp(Step)
         case thinking
         case writing
     }
@@ -21,23 +22,60 @@ final class Reply {
     private(set) var phase = Phase.sending
     private var thinkingSince: Date?
     private var hasStarted = false
+    private var calls: [ToolCall] = []
 
-    init(model: String) {
+    // small models can go on searching forever.
+    private static let mostRounds = 6
+
+    private let web: WebTools?
+
+    init(model: String, web: WebTools?) {
         message = Message(role: .assistant, model: model)
+        self.web = web
     }
 
     func run(_ prompt: Prompt, on server: LlamaServer) async {
+        var prompt = prompt
+        var rounds = 0
         do {
             // the reply itself may wait for minutes, so a computer that's off has to show up here.
             _ = try await server.models()
             async let _ = watch(server)
             try await server.reply(to: prompt, receive: receive)
+            while !calls.isEmpty {
+                prompt.messages += await answerCalls()
+                rounds += 1
+                // without tools the only thing left to do is answer.
+                if rounds == Self.mostRounds {
+                    prompt.tools = nil
+                }
+                try Task.checkCancellation()
+                try await server.reply(to: prompt, receive: receive)
+            }
         } catch {
             if !Task.isCancelled {
                 message.problem = error.localizedDescription
             }
         }
         message.date = .now
+    }
+
+    // looks up what the model asked for and returns the turns its prompt goes on with.
+    private func answerCalls() async -> [Turn] {
+        var turns = [Turn(role: "assistant", text: "", toolCalls: calls)]
+        for call in calls {
+            var result = "There's no such tool, or it got the wrong arguments."
+            if let web, let step = Step(call) {
+                message.steps = (message.steps ?? []) + [step]
+                phase = .lookingUp(step)
+                result = await web.result(of: step)
+            }
+            turns.append(Turn(role: "tool", text: result, toolCallID: call.id))
+        }
+        calls = []
+        // keeps what it thought before and after the search apart.
+        message.thinking += message.thinking.isEmpty ? "" : "\n\n"
+        return turns
     }
 
     func interrupt(because reason: String) {
@@ -58,6 +96,9 @@ final class Reply {
         hasStarted = true
         message.thinking += chunk.thinking
         message.text += chunk.text
+        for piece in chunk.toolCalls {
+            calls.add(piece)
+        }
         message.speed = chunk.speed ?? message.speed
         if chunk.ranOutOfContext {
             message.problem = "The chat filled up the model's context, so the reply was cut off."

@@ -64,14 +64,17 @@ final class Replies {
             return
         }
         let defaults = UserDefaults.standard
+        let engine = defaults.bool(forKey: "searches") ? connection.search : nil
         let prompt = Prompt(
             chat: chat,
             model: connection.model,
             seesPictures: connection.current?.seesPictures ?? false,
+            searches: engine != nil,
             instructions: defaults.string(forKey: "instructions") ?? "",
             thinking: defaults.bool(forKey: "thinking")
         )
-        let reply = Reply(model: connection.model)
+        let web = engine.map { WebTools(engine: $0, chat: chat) }
+        let reply = Reply(model: connection.model, web: web)
         // iOS gives the app about 30 seconds once it's off the screen, then calls the handler.
         let background = UIApplication.shared.beginBackgroundTask { [weak self] in
             reply.interrupt(because: "iOS paused Echoes before the reply was done.")

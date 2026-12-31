@@ -15,6 +15,7 @@ struct Message: Codable, Hashable, Identifiable {
     var date = Date.now
     var thinking = ""
     var thinkingTime: TimeInterval?
+    var steps: [Step]?
     var model: String?
     var speed: Double?
     var problem: String?

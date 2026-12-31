@@ -6,6 +6,7 @@ import Foundation
 struct ReplyChunk: Equatable {
     var text = ""
     var thinking = ""
+    var toolCalls: [ToolCall.Piece] = []
     var promptProgress: Double?
     var speed: Double?
     var ranOutOfContext = false
@@ -17,6 +18,7 @@ extension ReplyChunk {
             struct Delta: Decodable {
                 let content: String?
                 let reasoningContent: String?
+                let toolCalls: [ToolCall.Piece]?
             }
 
             let delta: Delta
@@ -54,6 +56,7 @@ extension ReplyChunk {
         let choice = payload.choices?.first
         text = choice?.delta.content ?? ""
         thinking = choice?.delta.reasoningContent ?? ""
+        toolCalls = choice?.delta.toolCalls ?? []
         promptProgress = payload.promptProgress.map { $0.processed / $0.total }
         speed = payload.timings?.predictedPerSecond
         ranOutOfContext = choice?.finishReason == "length"

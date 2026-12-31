@@ -53,6 +53,9 @@ struct ReplyView: View {
             if !message.thinking.isEmpty {
                 Thinking(message: message, isLive: phase == .thinking)
             }
+            ForEach(Array((message.steps ?? []).enumerated()), id: \.offset) { _, step in
+                StepView(step: step)
+            }
             if let wait = phase?.wait {
                 HStack(spacing: 8) {
                     ProgressView()
@@ -83,8 +86,29 @@ extension Reply.Phase {
         case .loading: "Loading the model"
         case .reading(let progress):
             "Reading, \(progress.formatted(.percent.precision(.fractionLength(0))))"
+        case .lookingUp(.search): "Searching the web"
+        case .lookingUp(.page): "Reading the page"
         case .thinking, .writing: nil
         }
+    }
+}
+
+private struct StepView: View {
+    let step: Step
+
+    var body: some View {
+        Group {
+            switch step {
+            case .search(let query):
+                Label("Searched for \(query)", systemImage: "magnifyingglass")
+            case .page(let url):
+                Link(destination: url) {
+                    Label("Read \(url.host() ?? url.absoluteString)", systemImage: "globe")
+                }
+            }
+        }
+        .font(.subheadline)
+        .foregroundStyle(.secondary)
     }
 }
 

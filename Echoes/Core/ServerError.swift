@@ -21,12 +21,21 @@ struct ServerRefusal: LocalizedError, Decodable, Equatable {
 struct ConnectionError: LocalizedError, Equatable {
     let errorDescription: String?
 
+    static let notAnAddress = ConnectionError(
+        errorDescription: "That doesn't look like an address.")
     static let notRunning = ConnectionError(
         errorDescription: "Your computer is on, but llama-server isn't running on it.")
     static let noModels = ConnectionError(
         errorDescription: "The server answered, but it has no models.")
     static let notLlama = ConnectionError(
         errorDescription: "Something answered at that address, but it isn't llama-server.")
+
+    static let noJSON = ConnectionError(
+        errorDescription:
+            "SearXNG answered, but it doesn't give out JSON. Add json to search.formats in its settings."
+    )
+    static let notSearXNG = ConnectionError(
+        errorDescription: "Something answered at that address, but it isn't SearXNG.")
 
     private static let reasons: [URLError.Code: String] = [
         .notConnectedToInternet: "This iPhone is offline.",
@@ -35,7 +44,7 @@ struct ConnectionError: LocalizedError, Equatable {
         .dnsLookupFailed:
             "Can't find that address. If it's a Tailscale name, check that Tailscale is on.",
         .cannotConnectToHost:
-            "Can't connect. Check that llama-server is running and the port is right.",
+            "Can't connect. Check that it's running and the port is right.",
         .timedOut: "Your computer didn't answer. It may be off or asleep.",
         .networkConnectionLost: "The connection dropped.",
         .appTransportSecurityRequiresSecureConnection:

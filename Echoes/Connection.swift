@@ -10,6 +10,7 @@ final class Connection {
     private(set) var server: LlamaServer?
     private(set) var models: [Model] = []
     private(set) var problem: String?
+    private(set) var search: SearchEngine?
     var model: Model.ID {
         didSet { defaults.set(model, forKey: "model") }
     }
@@ -20,6 +21,8 @@ final class Connection {
         server = defaults.string(forKey: "server")
             .flatMap(URL.init(serverAddress:)).map(LlamaServer.init)
         model = defaults.string(forKey: "model") ?? ""
+        search = defaults.string(forKey: "search")
+            .flatMap(URL.init(serverAddress:)).map(SearchEngine.init)
     }
 
     var current: Model? {
@@ -47,7 +50,7 @@ final class Connection {
 
     func connect(to address: String) async throws {
         guard let url = URL(serverAddress: address) else {
-            throw ConnectionError(errorDescription: "That doesn't look like an address.")
+            throw ConnectionError.notAnAddress
         }
         let server = LlamaServer(url: url)
         let models = try await server.models()
@@ -57,6 +60,26 @@ final class Connection {
         defaults.set(url.absoluteString, forKey: "server")
         self.server = server
         update(models)
+    }
+
+    // most people run it next to llama-server, on the port it comes with.
+    var likelySearchAddress: String {
+        server?.url.host().map { "\($0):8888" } ?? ""
+    }
+
+    func connectSearch(to address: String) async throws {
+        guard let url = URL(serverAddress: address) else {
+            throw ConnectionError.notAnAddress
+        }
+        let engine = SearchEngine(url: url)
+        _ = try await engine.search("llama.cpp")
+        defaults.set(url.absoluteString, forKey: "search")
+        search = engine
+    }
+
+    func removeSearch() {
+        defaults.removeObject(forKey: "search")
+        search = nil
     }
 
     func refresh() async {

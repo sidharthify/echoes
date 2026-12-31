@@ -25,6 +25,15 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    NavigationLink {
+                        SearchForm()
+                    } label: {
+                        LabeledContent(
+                            "Web search", value: connection.search?.url.host() ?? "Not set up")
+                    }
+                }
+
+                Section {
                     TextField(
                         "Answer briefly and use metric units", text: $instructions, axis: .vertical
                     )
