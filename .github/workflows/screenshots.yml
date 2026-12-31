@@ -50,7 +50,7 @@ jobs:
           brew install llama.cpp
           cd models
           nohup llama-server --port 8099 --models-max 1 --models-preset ../EchoesUITests/models.ini > ../server.log 2>&1 &
-          curl -sf --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:8099/v1/models
+          curl -sf --retry 120 --retry-delay 1 --retry-connrefused http://127.0.0.1:8099/v1/models
 
       - name: Take screenshots
         run: xcodebuild -project Echoes.xcodeproj -scheme Echoes -destination "$DEVICE" -derivedDataPath build -resultBundlePath result.xcresult test-without-building
