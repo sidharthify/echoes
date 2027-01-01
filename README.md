@@ -29,7 +29,7 @@ The following list goes over what you can do with `Echoes`:
 - **Files and pictures**: Attach text, code and PDFs, or take a picture. Models that can't see get the text that's in a picture.
 - **Web search**: Let a model look things up through your own [SearXNG](https://github.com/searxng/searxng). The reply lists what it searched for and which pages it read.
 - **Thinking**: See what a model thought before it answered, or turn thinking off if the model allows it.
-- **Waiting**: Until something arrives it says why, whether the model is loading, reading your message or busy with another reply. You can leave the app while a reply comes in.
+- **Waiting**: Until something arrives it says why, whether the model is loading, reading your message or busy with another reply. A reply goes on for about 30 seconds after you leave the app.
 - **Chats**: Swipe right to search, rename, share and delete them.
 - **Backup**: Pick a folder, for example in iCloud Drive, and every chat is saved there too. Pick the same folder on a new phone to get them back.
 

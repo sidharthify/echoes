@@ -76,16 +76,16 @@ final class Replies {
             thinking: defaults.bool(forKey: "thinking")
         )
         let web = engine.map { WebTools(engine: $0, chat: chat) }
-        let background = BackgroundTime(title: chat.name)
-        let reply = Reply(model: connection.model, web: web, background: background)
+        let reply = Reply(model: connection.model, web: web)
+        // iOS gives a reply about 30 seconds to finish after the user leaves the app.
+        let time = UIApplication.shared.beginBackgroundTask {
+            reply.interrupt()
+            self.stop(chat.id)
+        }
         let task = Task {
             await reply.run(prompt, on: server)
             finish(reply.message, in: chat.id)
-            background.end()
-        }
-        background.expired = {
-            reply.interrupt()
-            task.cancel()
+            UIApplication.shared.endBackgroundTask(time)
         }
         running[chat.id] = Running(reply: reply, task: task)
     }

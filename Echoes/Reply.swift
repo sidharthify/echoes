@@ -36,13 +36,11 @@ final class Reply {
     private static let mostRounds = 6
 
     private let web: WebTools?
-    private let background: BackgroundTime
 
-    init(model: String, web: WebTools?, background: BackgroundTime) {
+    init(model: String, web: WebTools?) {
         placeholder = Message(role: .assistant, model: model)
         message = placeholder
         self.web = web
-        self.background = background
     }
 
     func interrupt() {
@@ -139,9 +137,6 @@ final class Reply {
         } else if let progress = chunk.promptProgress {
             phase = .reading(chunk.promptSize ?? 0 > 1000 ? progress : nil)
         }
-        background.update(
-            words: (message.thinking.utf8.count + message.text.utf8.count) / 6,
-            status: phase == .writing ? "Writing" : "Thinking")
     }
 
     private func finishThinking() {
