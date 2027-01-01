@@ -6,8 +6,8 @@ import Foundation
 struct Exchange: Equatable, Identifiable {
     var messages: [Message]
 
-    var id: Message.ID? {
-        messages.first?.id
+    var id: Message.ID {
+        messages[0].id
     }
 }
 

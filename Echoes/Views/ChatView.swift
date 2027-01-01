@@ -2,9 +2,10 @@
 
 import SwiftUI
 
-// how much of the chat fits on the screen, and whether that's the end of it.
+// how much of the chat fits on the screen, how long it is, and whether its end is in sight.
 private struct Viewport: Equatable {
     let room: CGFloat
+    let length: CGFloat
     let isAtEnd: Bool
 }
 
@@ -19,11 +20,11 @@ struct ChatView: View {
     @State private var editing: Message?
     @State private var source: AttachmentSource?
     @FocusState private var isWriting: Bool
-    @State private var position = ScrollPosition(idType: Message.ID?.self)
+    @State private var position = ScrollPosition(idType: Message.ID.self)
     @State private var room: CGFloat = 0
     @State private var isAtEnd = true
-    // the question that stays at the top until the user scrolls.
-    @State private var held: Message.ID?
+    // the edge of the last exchange that stays in place until the user scrolls.
+    @State private var held: UnitPoint? = .bottom
 
     private static let spacing: CGFloat = 24
 
@@ -34,7 +35,7 @@ struct ChatView: View {
         let exchanges = messages.exchanges
 
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: Self.spacing) {
+            LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(exchanges) { exchange in
                     VStack(alignment: .leading, spacing: Self.spacing) {
                         ForEach(exchange.messages) { message in
@@ -48,6 +49,7 @@ struct ChatView: View {
                             }
                         }
                     }
+                    .padding(.vertical, Self.spacing / 2)
                     .transition(.offset(y: 24).combined(with: .opacity))
                     // the last question can go to the top because this leaves room for the reply.
                     .frame(
@@ -58,7 +60,6 @@ struct ChatView: View {
             }
             .scrollTargetLayout()
             .padding(.horizontal)
-            .padding(.vertical, Self.spacing / 2)
         }
         .simultaneousGesture(
             TapGesture().onEnded {
@@ -76,24 +77,19 @@ struct ChatView: View {
         .onScrollGeometryChange(for: Viewport.self) { geometry in
             Viewport(
                 room: geometry.containerSize.height - geometry.contentInsets.top
-                    - geometry.contentInsets.bottom - Self.spacing,
+                    - geometry.contentInsets.bottom,
+                length: geometry.contentSize.height,
                 isAtEnd: geometry.visibleRect.maxY >= geometry.contentSize.height - 40)
         } action: { old, new in
             room = max(0, new.room)
             isAtEnd = new.isAtEnd
-            guard old.room != new.room else {
-                return
-            }
-            // the keyboard would cover the end of the chat otherwise.
-            if held == nil, old.isAtEnd {
-                position.scrollTo(edge: .bottom)
-            }
-        }
-        // the keyboard closes while a question is on its way up. it can only get all the way there
-        // once the room below it has grown too, which it has by the time this runs.
-        .onChange(of: room) {
-            if let held {
-                position.scrollTo(id: held, anchor: .top)
+            if let held, (old.room, old.length) != (new.room, new.length) {
+                // the chat only knows how long it really is once it's been laid out down there, and
+                // a question can't get to the top before the keyboard has made room below it.
+                scroll(to: held)
+            } else if old.isAtEnd, old.room != new.room {
+                // the keyboard would cover the end of the chat otherwise.
+                scroll(to: .bottom)
             }
         }
         .onScrollPhaseChange { _, phase in
@@ -102,18 +98,15 @@ struct ChatView: View {
             }
         }
         // the reply isn't followed while it's written, so it can be read from the start.
-        .onChange(of: exchanges.last?.id) { _, newest in
-            hold(newest)
+        .onChange(of: exchanges.last?.id) {
+            hold(.top)
         }
         // floats over the chat instead of sitting in the bar. there it would resize the chat, which
         // decides whether this button shows, and the two would keep setting each other off.
         .overlay(alignment: .bottom) {
             if !isAtEnd {
                 Button("Scroll to the end", systemImage: "chevron.down") {
-                    held = nil
-                    withAnimation(.snappy) {
-                        position.scrollTo(edge: .bottom)
-                    }
+                    hold(.bottom)
                 }
                 .labelStyle(.iconOnly)
                 .buttonStyle(.glass)
@@ -162,7 +155,7 @@ struct ChatView: View {
     }
 
     @ViewBuilder private func row(for message: Message, reply: Reply?) -> some View {
-        let versions = reply == nil ? store[id]?.versions(of: message.id) ?? [] : []
+        let versions = store[id]?.versions(of: message.id) ?? []
         let picker =
             versions.count > 1
             ? VersionPicker(versions: versions, current: message.id, show: show) : nil
@@ -171,26 +164,35 @@ struct ChatView: View {
                 UserMessage(message: message, edit: edit)
                 picker
                     .padding(.trailing, -12)
+                    .disabled(reply != nil)
             }
         } else {
             ReplyView(
                 saved: message,
                 live: message.id == reply?.placeholder.id ? reply : nil,
                 versions: picker,
-                retry: reply == nil ? { model in retry(message, with: model) } : nil
+                isBusy: reply != nil,
+                retry: { model in retry(message, with: model) }
             )
         }
     }
 
     private func retry(_ message: Message, with model: Model.ID?) {
         replies.retry(message, in: id, with: model)
-        hold(store[id]?.messages.exchanges.last?.id)
+        hold(.top)
     }
 
-    private func hold(_ question: Message.ID?) {
-        held = question
+    private func hold(_ edge: UnitPoint) {
+        held = edge
+        scroll(to: edge)
+    }
+
+    private func scroll(to edge: UnitPoint) {
+        guard let last = store[id]?.messages.exchanges.last else {
+            return
+        }
         withAnimation(.snappy(duration: 0.3)) {
-            position.scrollTo(id: question, anchor: .top)
+            position.scrollTo(id: last.id, anchor: edge)
         }
     }
 

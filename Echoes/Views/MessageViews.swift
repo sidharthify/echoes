@@ -78,8 +78,10 @@ struct ReplyView: View {
     // word redraws this view and nothing else.
     let live: Reply?
     let versions: VersionPicker?
-    // takes another model to try, if any. nil while a reply is coming in.
-    let retry: ((Model.ID?) -> Void)?
+    // the chat can't change while a reply is coming in, whichever one it is.
+    let isBusy: Bool
+    // takes another model to try, if any.
+    let retry: (Model.ID?) -> Void
 
     var body: some View {
         let message = live?.message ?? saved
@@ -99,7 +101,8 @@ struct ReplyView: View {
                         .monospacedDigit()
                 }
                 .font(.subheadline)
-                .transition(.opacity)
+                // leaves at once, or it shows through the thoughts that take its place.
+                .transition(.asymmetric(insertion: .opacity, removal: .identity))
             }
             MarkdownText(text: message.text, isGrowing: phase == .writing)
             if let problem = message.problem {
@@ -108,7 +111,7 @@ struct ReplyView: View {
                     .foregroundStyle(.red)
             }
             if phase == nil {
-                ReplyActions(message: message, versions: versions, retry: retry)
+                ReplyActions(message: message, versions: versions, isBusy: isBusy, retry: retry)
                     .transition(.opacity)
             }
         }
@@ -230,7 +233,8 @@ private struct Thinking: View {
 private struct ReplyActions: View {
     let message: Message
     let versions: VersionPicker?
-    let retry: ((Model.ID?) -> Void)?
+    let isBusy: Bool
+    let retry: (Model.ID?) -> Void
 
     @Environment(Connection.self) private var connection
     @State private var isSelecting = false
@@ -241,11 +245,10 @@ private struct ReplyActions: View {
                 if !message.text.isEmpty {
                     CopyButton(text: message.text)
                 }
-                if let retry {
-                    Button("Try again", systemImage: "arrow.clockwise") {
-                        retry(nil)
-                    }
+                Button("Try again", systemImage: "arrow.clockwise") {
+                    retry(nil)
                 }
+                .disabled(isBusy)
                 Menu("More", systemImage: "ellipsis") {
                     Section(details) {
                         if !message.text.isEmpty {
@@ -254,15 +257,14 @@ private struct ReplyActions: View {
                             }
                             ShareLink(item: message.text)
                         }
-                        if let retry {
-                            Menu("Try again with", systemImage: "arrow.trianglehead.swap") {
-                                ForEach(connection.models) { model in
-                                    Button(model.id) {
-                                        retry(model.id)
-                                    }
+                        Menu("Try again with", systemImage: "arrow.trianglehead.swap") {
+                            ForEach(connection.models) { model in
+                                Button(model.id) {
+                                    retry(model.id)
                                 }
                             }
                         }
+                        .disabled(isBusy)
                     }
                 }
             }
@@ -270,6 +272,7 @@ private struct ReplyActions: View {
             .contentShape(.rect)
 
             versions
+                .disabled(isBusy)
             Spacer()
             ViewThatFits {
                 Text(credit.joined(separator: ", "))

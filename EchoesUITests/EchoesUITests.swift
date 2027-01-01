@@ -161,6 +161,58 @@ final class EchoesUITests: XCTestCase {
         XCTAssert(app.buttons["Scroll to the end"].waitForExistence(timeout: 5))
     }
 
+    // replies of every length, so the chat can't guess how long it is from the part on the screen.
+    func testLongChat() {
+        app.launch()
+        connect(to: "127.0.0.1:8098")
+        for round in 1...5 {
+            for topic in ["math", "soup", "code"] {
+                let question = "Round \(round) of \(topic)."
+                ask(question)
+                waitForReply()
+                XCTAssertLessThan(
+                    text(question).frame.minY, app.navigationBars.firstMatch.frame.maxY + 40)
+            }
+        }
+        shoot("long-asked")
+        scrollToEnd()
+        shoot("long-end")
+
+        for _ in 1...12 {
+            app.swipeDown(velocity: .fast)
+        }
+        XCTAssert(text("Round 1 of math.").isHittable)
+        scrollToEnd()
+        shoot("long-end-from-start")
+
+        app.terminate()
+        app.launch()
+        XCTAssert(app.textFields["Message"].waitForExistence(timeout: 20))
+        sleep(2)
+        checkEnd()
+        shoot("long-reopened")
+        app.textFields["Message"].tap()
+        sleep(1)
+        checkEnd()
+        shoot("long-keyboard")
+    }
+
+    private func scrollToEnd() {
+        app.buttons["Scroll to the end"].tap()
+        sleep(2)
+        checkEnd()
+    }
+
+    // the last thing in a chat is the row of buttons under the newest reply.
+    private func checkEnd() {
+        XCTAssertFalse(app.buttons["Scroll to the end"].exists)
+        let buttons = app.buttons.matching(identifier: "More")
+        let end = buttons.element(boundBy: buttons.count - 1).frame.maxY
+        let field = app.textFields["Message"].frame.minY
+        XCTAssertLessThan(end, field)
+        XCTAssertGreaterThan(end, field - 60)
+    }
+
     func testFirstDay() {
         // the small model can think for ten minutes on a CI machine.
         app.launchArguments = ["-thinking", "NO"]
